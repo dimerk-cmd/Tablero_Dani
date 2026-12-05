@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Para pintar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* Un solo mundo visual: selva de noche, hoja de papel al centro, botones de sol.
+     Horizontal: animales a la izquierda, hoja al centro, colores y herramientas a la derecha. */
+  --selva:#0f4c3a;
+  --selva-honda:#0a3528;
+  --hoja:#ffffff;
+  --sol:#ffcf33;
+  --tinta:#2b2118;
+  --claro:#f3fff8;
+  --font-display:"Baloo 2","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{
+  background:var(--selva);
+  color:var(--claro);
+  font-family:var(--font-display);
+  overflow:hidden;
+  overscroll-behavior:none;
+  -webkit-user-select:none;user-select:none;
+  -webkit-touch-callout:none;
+}
+.app{height:100%;display:flex;flex-direction:column;gap:8px;padding:10px 12px 12px;max-width:640px;margin:0 auto}
+button{font:inherit;color:inherit;border:0;cursor:pointer;touch-action:manipulation;padding:0;min-width:0;min-height:0}
+button:focus-visible{outline:3px solid var(--claro);outline-offset:2px}
+
+.animales{display:flex;gap:7px;overflow-x:auto;overflow-y:hidden;flex:none;padding:4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.animales::-webkit-scrollbar{display:none}
+.animal{flex:none;width:54px;height:54px;border-radius:50%;background:var(--hoja);border:3px solid var(--selva-honda);overflow:hidden;display:block}
+.animal canvas{width:100%;height:100%;display:block}
+.animal[aria-pressed="true"]{border-color:var(--sol);box-shadow:0 0 0 3px var(--sol)}
+.animal[hidden]{display:none}
+.todos{background:var(--selva-honda);color:var(--claro);border-color:var(--selva-honda);display:grid;place-items:center}
+.todos svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+
+.mesa{flex:1;min-height:0;min-width:0;display:grid;place-items:center}
+.hoja{position:relative;background:var(--hoja);border-radius:16px;overflow:hidden;box-shadow:0 4px 0 var(--selva-honda);touch-action:none}
+.hoja canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+
+.lado{display:flex;flex-direction:column;gap:8px}
+.colores{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;justify-items:center}
+.color{width:100%;max-width:64px;aspect-ratio:1.4;border-radius:14px;border:3px solid rgba(255,255,255,.25);transition:transform .12s}
+.color{position:relative}
+.color[data-n]::after{content:attr(data-n);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:26px;height:26px;border-radius:50%;background:#fff;color:#2b2118;font-weight:800;font-size:17px;line-height:27px;text-align:center;box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.color.avisa{animation:avisa .5s 3}
+@keyframes avisa{50%{transform:scale(1.25)}}
+#numeros{pointer-events:none}
+.color[aria-pressed="true"]{border-color:var(--hoja);transform:scale(1.08);box-shadow:0 0 0 3px var(--tinta)}
+
+.herramientas{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.herr{
+  background:var(--selva-honda);border-radius:14px;padding:6px 2px 3px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;
+  font-size:11px;font-weight:600;line-height:1.1;border:3px solid transparent;overflow:hidden;
+}
+.herr svg{width:28px;height:28px;flex:none;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.herr[aria-pressed="true"]{background:var(--sol);color:var(--tinta);border-color:var(--hoja)}
+.herr:active{transform:scale(.94)}
+#punto{fill:currentColor;stroke:none}
+
+/* Pantalla acostada: tiras angostas a los lados, la hoja se queda con todo lo demás */
+@media (min-aspect-ratio: 5/4){
+  .app{flex-direction:row;max-width:none;gap:8px;padding:4px 10px 12px}
+  .animales{flex-direction:column;overflow-x:hidden;overflow-y:auto;width:62px;gap:6px}
+  .animal{width:52px;height:52px}
+  .lado{flex-direction:row;flex:none;gap:6px}
+  .colores{grid-template-columns:repeat(2,42px);grid-template-rows:repeat(5,1fr);gap:6px;flex:none;justify-items:stretch}
+  .color{aspect-ratio:auto;max-width:none;height:100%;border-radius:12px}
+  .herramientas{grid-template-columns:48px;grid-template-rows:repeat(7,1fr);gap:5px;flex:none}
+  .herr{font-size:0;padding:0;border-radius:12px;gap:0}
+  .herr svg{width:24px;height:24px}
+}
+@media (prefers-reduced-motion:reduce){.color{transition:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="animales" id="animales" role="group" aria-label="Elige un dibujo"></div>
+
+  <div class="mesa" id="mesa">
+    <div class="hoja" id="hoja">
+      <canvas id="pintura" width="1000" height="750"></canvas>
+      <canvas id="lineas" width="1000" height="750" aria-label="Dibujo para colorear"></canvas>
+      <canvas id="numeros" width="1000" height="750" aria-hidden="true"></canvas>
+    </div>
+  </div>
+
+  <div class="lado">
+    <div class="colores" id="colores" role="group" aria-label="Colores"></div>
+    <div class="herramientas" role="group" aria-label="Herramientas">
+      <button class="herr" id="t-dedo" aria-pressed="true">
+        <svg viewBox="0 0 32 32"><path d="M20 4l8 8-12 12-8-8z"/><path d="M8 16c-4 2-2 8-5 11 5 1 10 0 13-3"/></svg>Dedo
+      </button>
+      <button class="herr" id="t-bote" aria-pressed="false">
+        <svg viewBox="0 0 32 32"><path d="M6 15l10-10 10 10-9 9a3 3 0 0 1-4 0l-7-7a1.5 1.5 0 0 1 0-2z"/><path d="M6 15h20"/><path d="M27 21c1.6 2.2 2.4 3.6 2.4 4.8a2.4 2.4 0 0 1-4.8 0c0-1.2.8-2.6 2.4-4.8z"/></svg>Rellenar
+      </button>
+      <button class="herr" id="t-goma" aria-pressed="false">
+        <svg viewBox="0 0 32 32"><path d="M12 26l-7-7a2 2 0 0 1 0-3L17 4l11 11-11 11z"/><path d="M11 10l11 11"/><path d="M12 26h16"/></svg>Borrador
+      </button>
+      <button class="herr" id="t-grosor" aria-label="Cambiar grosor">
+        <svg viewBox="0 0 32 32"><circle id="punto" cx="16" cy="16" r="7"/></svg>Grosor
+      </button>
+      <button class="herr" id="t-atras">
+        <svg viewBox="0 0 32 32"><path d="M11 6l-7 7 7 7"/><path d="M4 13h14a9 9 0 0 1 0 18h-5"/></svg>Deshacer
+      </button>
+      <button class="herr" id="t-limpiar">
+        <svg viewBox="0 0 32 32"><path d="M5 9h22"/><path d="M12 9V5h8v4"/><path d="M8 9l1.5 18h13L24 9"/><path d="M13 14v8M19 14v8"/></svg>Borrar
+      </button>
+      <button class="herr" id="t-numeros" aria-pressed="false" aria-label="Colorear por número">
+        <svg viewBox="0 0 32 32"><text x="16" y="21" text-anchor="middle" font-size="13" font-weight="800" style="fill:currentColor;stroke:none">123</text></svg>Números
+      </button>
+    </div>
+  </div>
+</div>
+
+<script src="dibujos.js"></script>
+<script>
+(function(){
+  var D = window.DIBUJOS, W = D.W, H = D.H, TAU = Math.PI * 2, prep = D.prep, ANIMALES = D.lista;
+
+  var COLORES = [
+    ['Rojo', '#e53935'], ['Naranja', '#fb8c00'], ['Amarillo', '#fdd835'], ['Verde', '#7cb342'],
+    ['Azul', '#1e88e5'], ['Morado', '#8e24aa'], ['Rosa', '#f06292'],
+    ['Café', '#8d5524'], ['Arena', '#e0a96d'], ['Negro', '#212121']
+  ];
+  var GROSORES = [18, 38, 70], RADIOS = [3.5, 7, 11];
+
+  /* ---------- Estado ---------- */
+  var lin = document.getElementById('lineas'), pin = document.getElementById('pintura');
+  var lctx = lin.getContext('2d'), pctx = pin.getContext('2d', { willReadFrequently: true });
+  var hoja = document.getElementById('hoja'), mesa = document.getElementById('mesa');
+  var actual = 0, color = COLORES[1][1], herramienta = 'dedo', grosor = 1, iniciado = false;
+  var guardados = [], pintado = [], botones = [], btnTodos = null, historial = [], barrera = new Uint8Array(W * H), dedos = {}, cuantos = 0;
+
+  function ponerAnimal(i){
+    if (iniciado) guardados[actual] = pctx.getImageData(0, 0, W, H);
+    if (iniciado && pintado[actual] && i !== actual){ botones[actual].hidden = true; btnTodos.hidden = false; }
+    iniciado = true; actual = i; historial = [];
+    lctx.clearRect(0, 0, W, H); prep(lctx, 7); D.fondo(lctx, ANIMALES[i]); ANIMALES[i].dibuja(lctx);
+    var d = lctx.getImageData(0, 0, W, H).data;
+    for (var k = 0; k < W * H; k++) barrera[k] = d[k * 4 + 3] > 100 ? 1 : 0;
+    pctx.clearRect(0, 0, W, H);
+    if (guardados[i]) pctx.putImageData(guardados[i], 0, 0);
+    if (porNumero){ calculaZonas(); dibujaNumeros(); }
+    for (var b = 0; b < botones.length; b++) botones[b].setAttribute('aria-pressed', b === i ? 'true' : 'false');
+    botones[i].hidden = false;
+  }
+  function foto(){ pintado[actual] = true; historial.push(pctx.getImageData(0, 0, W, H)); if (historial.length > 12) historial.shift(); }
+
+  /* ---------- Pintar con el dedo ---------- */
+  function lugar(e){ var r = lin.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
+  function raya(a, b){
+    pctx.globalCompositeOperation = herramienta === 'goma' ? 'destination-out' : 'source-over';
+    pctx.strokeStyle = color; pctx.fillStyle = color;
+    pctx.lineWidth = GROSORES[grosor]; pctx.lineCap = 'round'; pctx.lineJoin = 'round';
+    pctx.beginPath(); pctx.arc(b.x, b.y, GROSORES[grosor] / 2, 0, TAU); pctx.fill();
+    pctx.beginPath(); pctx.moveTo(a.x, a.y); pctx.lineTo(b.x, b.y); pctx.stroke();
+    pctx.globalCompositeOperation = 'source-over';
+  }
+  function rellenar(x, y){
+    x = Math.round(x); y = Math.round(y);
+    if (x < 0 || y < 0 || x >= W || y >= H) return;
+    var i0 = y * W + x;
+    if (barrera[i0]) return;
+    var r = parseInt(color.slice(1, 3), 16), g = parseInt(color.slice(3, 5), 16), b = parseInt(color.slice(5, 7), 16);
+    var img = pctx.getImageData(0, 0, W, H), d = img.data;
+    var visto = new Uint8Array(W * H), pila = [i0], DX = [1, -1, 0, 0], DY = [0, 0, 1, -1];
+    visto[i0] = 1;
+    function pon(i){ var q = i * 4; d[q] = r; d[q + 1] = g; d[q + 2] = b; d[q + 3] = 255; }
+    while (pila.length){
+      var i = pila.pop(), px = i % W, py = (i - px) / W;
+      pon(i);
+      for (var k = 0; k < 4; k++){
+        var nx = px + DX[k], ny = py + DY[k];
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        var ni = ny * W + nx;
+        if (visto[ni]) continue;
+        if (barrera[ni]){
+          pon(ni);
+          var mx = nx + DX[k], my = ny + DY[k];
+          if (mx >= 0 && my >= 0 && mx < W && my < H && barrera[my * W + mx]) pon(my * W + mx);
+        } else { visto[ni] = 1; pila.push(ni); }
+      }
+    }
+    pctx.putImageData(img, 0, 0);
+  }
+
+  hoja.addEventListener('pointerdown', function(e){
+    e.preventDefault();
+    var p = lugar(e);
+    if (herramienta === 'bote'){ if (porNumero && !puedeRellenar(p)) return; foto(); rellenar(p.x, p.y); if (porNumero) marcaHecho(p); return; }
+    if (cuantos === 0) foto();
+    if (!dedos[e.pointerId]) cuantos++;
+    dedos[e.pointerId] = p;
+    try { hoja.setPointerCapture(e.pointerId); } catch (err) {}
+    raya(p, p);
+  });
+  hoja.addEventListener('pointermove', function(e){
+    var a = dedos[e.pointerId]; if (!a) return;
+    e.preventDefault();
+    var p = lugar(e); raya(a, p); dedos[e.pointerId] = p;
+  });
+  function suelta(e){ if (dedos[e.pointerId]){ delete dedos[e.pointerId]; cuantos = Math.max(0, cuantos - 1); } }
+  hoja.addEventListener('pointerup', suelta);
+  hoja.addEventListener('pointercancel', suelta);
+  hoja.addEventListener('touchmove', function(e){ e.preventDefault(); }, { passive: false });
+  document.addEventListener('gesturestart', function(e){ e.preventDefault(); });
+  document.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+
+  /* ---------- Botones ---------- */
+  var cajaA = document.getElementById('animales');
+  ANIMALES.forEach(function(f, i){
+    var b = document.createElement('button'); b.className = 'animal'; b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-label', f.nombre);
+    var cv = document.createElement('canvas'); cv.width = 138; cv.height = 138;
+    var grande = document.createElement('canvas'); grande.width = W; grande.height = H;
+    var g = grande.getContext('2d'); prep(g, 20); f.dibuja(g);
+    if (f.ancho) cv.getContext('2d').drawImage(grande, 110, 30, 830, 720, 10, 16, 118, 102);
+    else cv.getContext('2d').drawImage(grande, 125, 0, 750, 750, 8, 8, 122, 122);
+    b.appendChild(cv); botones.push(b);
+    b.addEventListener('click', function(){ if (i !== actual) ponerAnimal(i); });
+    cajaA.appendChild(b);
+  });
+  btnTodos = document.createElement('button'); btnTodos.className = 'animal todos'; btnTodos.hidden = true;
+  btnTodos.setAttribute('aria-label', 'Mostrar todos los animalitos');
+  btnTodos.innerHTML = '<svg viewBox="0 0 32 32"><path d="M6 16a10 10 0 1 0 3-7.2"/><path d="M5 5v6h6"/></svg>';
+  btnTodos.addEventListener('click', function(){
+    pintado = []; for (var k = 0; k < botones.length; k++) botones[k].hidden = false; btnTodos.hidden = true;
+  });
+  cajaA.appendChild(btnTodos);
+  var cajaC = document.getElementById('colores');
+  COLORES.forEach(function(c){
+    var b = document.createElement('button'); b.className = 'color'; b.style.background = c[1];
+    b.setAttribute('aria-label', c[0]); b.setAttribute('aria-pressed', c[1] === color ? 'true' : 'false');
+    b.addEventListener('click', function(){
+      color = c[1];
+      var todos = cajaC.children; for (var k = 0; k < todos.length; k++) todos[k].setAttribute('aria-pressed', 'false');
+      b.setAttribute('aria-pressed', 'true');
+      if (herramienta === 'goma') elegir('dedo');
+    });
+    cajaC.appendChild(b);
+  });
+  var HB = { dedo: document.getElementById('t-dedo'), bote: document.getElementById('t-bote'), goma: document.getElementById('t-goma') };
+  function elegir(h){ herramienta = h; for (var k in HB) HB[k].setAttribute('aria-pressed', k === h ? 'true' : 'false'); }
+  HB.dedo.addEventListener('click', function(){ elegir('dedo'); });
+  HB.bote.addEventListener('click', function(){ elegir('bote'); });
+  HB.goma.addEventListener('click', function(){ elegir('goma'); });
+  document.getElementById('t-grosor').addEventListener('click', function(){
+    grosor = (grosor + 1) % 3; document.getElementById('punto').setAttribute('r', RADIOS[grosor]);
+    if (herramienta === 'bote') elegir('dedo');
+  });
+  document.getElementById('t-atras').addEventListener('click', function(){
+    var h = historial.pop(); if (h) pctx.putImageData(h, 0, 0);
+  });
+  document.getElementById('t-limpiar').addEventListener('click', function(){ foto(); pctx.clearRect(0, 0, W, H); etiquetas.forEach(function(e){ e.hecho = false; }); dibujaNumeros(); });
+
+
+  /* ---------- Colorear por número (nivel difícil) ----------
+     Cada espacio grande del dibujo recibe un número del 1 al 6; los primeros 6 colores muestran su número.
+     Solo se puede rellenar un espacio numerado con su color. */
+  var nctx = document.getElementById('numeros').getContext('2d'), porNumero = false, etiquetas = [], regionDe = null;
+  var NUMCOL = COLORES.slice(0, 6).map(function(c){ return c[1]; });
+  function calculaZonas(){
+    var N = W * H, lab = new Int32Array(N).fill(-1), info = [], n = 0, i, x, y;
+    for (var i0 = 0; i0 < N; i0++){
+      if (barrera[i0] || lab[i0] >= 0) continue;
+      var pila = [i0], borde = false, area = 0; lab[i0] = n;
+      while (pila.length){
+        i = pila.pop(); x = i % W; y = (i - x) / W; area++;
+        if (x === 0 || y === 0 || x === W - 1 || y === H - 1) borde = true;
+        if (x > 0 && !barrera[i - 1] && lab[i - 1] < 0){ lab[i - 1] = n; pila.push(i - 1); }
+        if (x < W - 1 && !barrera[i + 1] && lab[i + 1] < 0){ lab[i + 1] = n; pila.push(i + 1); }
+        if (y > 0 && !barrera[i - W] && lab[i - W] < 0){ lab[i - W] = n; pila.push(i - W); }
+        if (y < H - 1 && !barrera[i + W] && lab[i + W] < 0){ lab[i + W] = n; pila.push(i + W); }
+      }
+      info.push({ area: area, borde: borde, mejor: -1, d: 0 }); n++;
+    }
+    var d = new Float32Array(N);                    // distancia a la línea más cercana
+    for (i = 0; i < N; i++) d[i] = barrera[i] ? 0 : 1e6;
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++){
+      i = y * W + x; if (!d[i]) continue; var v = d[i];
+      if (x > 0) v = Math.min(v, d[i - 1] + 1);
+      if (y > 0){ v = Math.min(v, d[i - W] + 1); if (x > 0) v = Math.min(v, d[i - W - 1] + 1.41); if (x < W - 1) v = Math.min(v, d[i - W + 1] + 1.41); }
+      d[i] = v;
+    }
+    for (y = H - 1; y >= 0; y--) for (x = W - 1; x >= 0; x--){
+      i = y * W + x; if (!d[i]) continue; var w = d[i];
+      if (x < W - 1) w = Math.min(w, d[i + 1] + 1);
+      if (y < H - 1){ w = Math.min(w, d[i + W] + 1); if (x < W - 1) w = Math.min(w, d[i + W + 1] + 1.41); if (x > 0) w = Math.min(w, d[i + W - 1] + 1.41); }
+      d[i] = w;
+    }
+    for (i = 0; i < N; i++){ var r = lab[i]; if (r >= 0 && d[i] > info[r].d){ info[r].d = d[i]; info[r].mejor = i; } }
+    var ids = [];
+    info.forEach(function(z, id){ if (!z.borde && z.area >= 1500 && z.d >= 13) ids.push(id); });
+    ids.sort(function(a, b){ return info[b].area - info[a].area; });
+    ids = ids.slice(0, 14).sort(function(a, b){ return info[a].mejor - info[b].mejor; });
+    etiquetas = ids.map(function(id, k){ var m = info[id].mejor;
+      return { id: id, n: (k * 5 + actual) % 6 + 1, x: m % W, y: Math.floor(m / W), r: Math.max(14, Math.min(30, info[id].d * .8)), hecho: false }; });
+    regionDe = lab;
+  }
+  function dibujaNumeros(){
+    nctx.clearRect(0, 0, W, H); if (!porNumero) return;
+    etiquetas.forEach(function(e){
+      if (e.hecho) return;
+      nctx.beginPath(); nctx.arc(e.x, e.y, e.r, 0, TAU); nctx.fillStyle = '#fff'; nctx.fill();
+      nctx.lineWidth = 3; nctx.strokeStyle = '#2b2118'; nctx.stroke();
+      nctx.fillStyle = '#2b2118'; nctx.font = '800 ' + Math.round(e.r * 1.25) + 'px "Baloo 2", system-ui, sans-serif';
+      nctx.textAlign = 'center'; nctx.textBaseline = 'middle'; nctx.fillText(String(e.n), e.x, e.y + e.r * .08);
+    });
+  }
+  function zonaEn(p){ var i = Math.round(p.y) * W + Math.round(p.x), id = regionDe ? regionDe[i] : -1;
+    for (var k = 0; k < etiquetas.length; k++) if (etiquetas[k].id === id) return etiquetas[k]; return null; }
+  function puedeRellenar(p){
+    var e = zonaEn(p); if (!e) return true;
+    if (NUMCOL.indexOf(color) + 1 === e.n) return true;
+    var b = document.getElementById('colores').children[e.n - 1];
+    if (b){ b.classList.remove('avisa'); void b.offsetWidth; b.classList.add('avisa'); }
+    if (window.Kit){ Kit.mal(); Kit.decir('Aquí va el ' + Kit.NUM[e.n] + '. Busca el color con el ' + e.n + '.'); }
+    return false;
+  }
+  function marcaHecho(p){
+    var e = zonaEn(p); if (!e || e.hecho) return;
+    e.hecho = true; dibujaNumeros();
+    if (window.Kit) Kit.tono(660, .12);
+    if (etiquetas.every(function(x){ return x.hecho; }) && window.Kit){ Kit.bien(); Kit.estrellas(hoja, 16); Kit.decir('¡Lo lograste! Pintaste todos los números.'); }
+  }
+  function marcaPaleta(){ var bs = document.getElementById('colores').children; for (var k = 0; k < bs.length; k++){ if (porNumero && k < 6) bs[k].dataset.n = k + 1; else delete bs[k].dataset.n; } }
+  document.getElementById('t-numeros').addEventListener('click', function(){
+    porNumero = !porNumero; this.setAttribute('aria-pressed', porNumero ? 'true' : 'false'); marcaPaleta();
+    if (porNumero){ calculaZonas(); elegir('bote'); if (window.Kit) Kit.decir('Colorea por número: cada número tiene su color.'); }
+    dibujaNumeros();
+  });
+
+  /* ---------- Tamaño de la hoja: 4:3, lo más grande que quepa ---------- */
+  function medir(){
+    var mw = mesa.clientWidth, mh = mesa.clientHeight - 6;
+    var w = Math.floor(Math.min(mw, mh * W / H));
+    if (w < 160) w = 160;
+    hoja.style.width = w + 'px'; hoja.style.height = Math.floor(w * H / W) + 'px';
+  }
+  window.addEventListener('resize', medir);
+  window.addEventListener('orientationchange', function(){ setTimeout(medir, 250); });
+  if (window.ResizeObserver) new ResizeObserver(medir).observe(mesa);
+  medir(); setTimeout(medir, 300);
+
+  ponerAnimal(0);
+})();
+</script>
+<script src="kit.js"></script>
+</body>
+</html>

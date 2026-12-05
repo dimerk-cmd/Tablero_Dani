@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Camino de Números</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<style>
+/* Layout: tablero en zigzag que ocupa casi todo; a un lado (abajo en vertical) el turno, el dado y qué hacer.
+   Cada toque a la casilla que sigue la dice en voz alta y apaga un punto del dado.
+   Caminos: 10 y 20 sencillos, 30 con escaleras y víboras, 50 con dos dados (hay que juntar los puntos). */
+:root{--fondo:#dff3e4;--sq:56px;--gap:6px;--d:clamp(56px,22vh,112px)}
+.app{grid-template-rows:auto minmax(0,1fr)}
+#juego{display:grid;grid-template-columns:minmax(0,1fr) clamp(150px,24vw,240px);gap:2vw;min-height:0}
+#wrap{min-height:0;min-width:0;display:grid;place-items:center}
+#tablero{position:relative;display:grid;gap:var(--gap);grid-template-columns:repeat(var(--cols,10),var(--sq));grid-auto-rows:var(--sq)}
+.cas{position:relative;border-radius:22%;background:var(--papel);box-shadow:0 3px 0 rgba(31,42,85,.16);font-weight:800}
+.cas.par{background:#fff3c4}
+.cas .n{position:absolute;left:0;right:0;top:5%;text-align:center;font-size:calc(var(--sq)*.4);line-height:1}
+.cas .ic{position:absolute;right:4%;top:2%;font-size:calc(var(--sq)*.24);line-height:1}
+.cas.esc{background:#d7f5dd}.cas.vib{background:#ffe0e6}.cas.meta{background:var(--sol)}
+.cas.sig{box-shadow:0 0 0 4px var(--coral),0 3px 0 rgba(31,42,85,.16);animation:pulso .9s infinite}
+.cas.brilla{animation:pulso .5s 3}
+.ficha{position:absolute;line-height:1;pointer-events:none;z-index:2;transition:left .28s,top .28s;filter:drop-shadow(0 2px 1px rgba(31,42,85,.3))}
+#yo{font-size:calc(var(--sq)*.46)}#tort{font-size:calc(var(--sq)*.4)}
+.ficha.brinca{animation:brinco .28s}
+#lado{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.6vh;min-height:0;text-align:center}
+#turno{display:flex;align-items:center;gap:8px;background:var(--papel);border-radius:999px;padding:4px 14px;font-weight:800;font-size:clamp(15px,4.6vh,20px);line-height:1.2}
+#turno span:first-child{font-size:1.5em;line-height:1}
+#dados{display:flex;gap:10px}
+.dado{width:var(--d);height:var(--d);border-radius:22%;background:var(--papel);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);
+  padding:calc(var(--d)*.15);gap:calc(var(--d)*.07);box-shadow:0 6px 0 rgba(31,42,85,.25);flex:none}
+.dado i{border-radius:50%;background:var(--tinta);opacity:0}
+.dado i.on{opacity:1}
+.dado i.on.usado{opacity:.15}
+#dados.listo .dado{animation:pulso 1s infinite;box-shadow:0 0 0 4px var(--coral),0 6px 0 rgba(31,42,85,.25)}
+.dado.rueda{animation:gira .6s}
+#msg{font-weight:800;font-size:clamp(15px,4.4vh,20px);line-height:1.2;max-width:22ch;min-height:2.4em}
+#salida{font-weight:800;font-size:15px;opacity:.85}
+#salida b{font-size:22px}
+#avs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#avs button{width:clamp(64px,16vh,84px);height:clamp(64px,16vh,84px);border-radius:22px;background:#eef4ff;font-size:clamp(36px,10vh,52px);line-height:1}
+@keyframes brinco{0%,100%{translate:0 0}45%{translate:0 -40%}}
+@keyframes gira{0%{rotate:0deg}100%{rotate:360deg}}
+@media (orientation:portrait){
+  :root{--d:clamp(56px,11vh,100px)}
+  #juego{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:1.5vh}
+  #lado{flex-direction:row;justify-content:center;gap:14px;text-align:left}
+  #info{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+  #turno,#msg{font-size:clamp(15px,2.4vh,20px)}
+  #msg{min-height:0}
+}
+@media (orientation:landscape){#info{display:contents}#turno{order:1}#dados{order:2}#msg{order:3}#salida{order:4}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="barra">
+    <h1>Camino de Números</h1>
+    <button class="chip" id="cambiar" type="button" aria-label="Cambiar de personaje">Tú: <span id="miAv">🦄</span></button>
+    <div class="niveles" id="niveles"></div>
+  </header>
+  <main id="juego">
+    <div id="wrap"><div id="tablero"></div></div>
+    <aside id="lado">
+      <div id="dados" role="button" aria-label="Tirar el dado"></div>
+      <div id="info">
+        <div id="turno"><span id="tAv">🦄</span><span id="tTx">Te toca</span></div>
+        <div id="msg"></div>
+        <div id="salida"></div>
+      </div>
+    </aside>
+  </main>
+</div>
+<div class="capa" id="elige"><div><b>¿Con quién juegas?</b><div id="avs"></div><span>Vas a competir contra la tortuga 🐢</span></div></div>
+
+<script src="kit.js"></script>
+<script>
+{
+  const K = Kit, $ = K.$, tablero = $('tablero'), wrap = $('wrap'), dados = $('dados');
+  const CARAS = { 1:[4], 2:[2,6], 3:[2,4,6], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8] };
+  /* Escaleras (suben) y víboras (bajan) por camino */
+  const SALTOS = { 30:{ 4:13, 9:19, 16:25, 14:7, 22:11, 27:18 }, 50:{ 3:14, 11:28, 20:33, 31:42, 17:6, 26:15, 39:22, 47:35 } };
+  /* Dados de cada camino: [cuántos dados, caras de Daniela, caras de la tortuga] */
+  const DADOS = { 10:[1,3,2], 20:[1,6,4], 30:[1,6,4], 50:[2,6,4] };
+  const AVS = ['🦄','🐱','🐶','🦋','🐰','🦖'];
+  let N = 10, cells = [], pos = { yo:0, tort:0 }, turno = 'yo', fase = 'tirar', pasos = 0, tiro = [], usados = 0, timers = [], pistaT = null, AV = '🦄';
+  const yo = K.el('span', 'ficha'), tort = K.el('span', 'ficha', '🐢'); yo.id = 'yo'; tort.id = 'tort';
+  const luego = (fn, ms) => timers.push(setTimeout(fn, ms));
+  const msg = (t) => { $('msg').textContent = t; };
+  const saltos = () => SALTOS[N] || {};
+
+  function armar(){
+    tablero.innerHTML = ''; cells = [null]; const S = saltos();
+    for (let k = 1; k <= N; k++){
+      const c = K.el('button', 'cas' + (k % 2 === 0 ? ' par' : '')); c.type = 'button'; c.setAttribute('aria-label', 'Casilla ' + k);
+      c.appendChild(K.el('span', 'n', String(k)));
+      if (k === N){ c.classList.add('meta'); c.appendChild(K.el('span', 'ic', '🏁')); }
+      else if (S[k]){ c.classList.add(S[k] > k ? 'esc' : 'vib'); c.appendChild(K.el('span', 'ic', S[k] > k ? '🪜' : '🐍')); }
+      c.addEventListener('click', () => tocar(k));
+      tablero.appendChild(c); cells.push(c);
+    }
+    tablero.appendChild(yo); tablero.appendChild(tort);
+    armaDados(); medir();
+  }
+  function armaDados(){
+    dados.innerHTML = '';
+    for (let d = 0; d < DADOS[N][0]; d++){
+      const b = K.el('button', 'dado'); b.type = 'button'; b.setAttribute('aria-label', 'Tirar el dado');
+      for (let i = 0; i < 9; i++) b.appendChild(K.el('i'));
+      dados.appendChild(b);
+    }
+  }
+  /* Casillas en zigzag para que el camino nunca salte */
+  function medir(){
+    const land = innerWidth > innerHeight, cols = land ? 10 : 5, filas = N / cols, r = wrap.getBoundingClientRect();
+    const gap = Math.max(3, Math.min(10, Math.round(r.width * .012)));
+    let sq = Math.floor(Math.min((r.width - gap * (cols - 1)) / cols, (r.height - gap * (filas - 1)) / filas));
+    sq = Math.max(26, Math.min(sq, 110));
+    const st = document.documentElement.style; st.setProperty('--sq', sq + 'px'); st.setProperty('--gap', gap + 'px'); st.setProperty('--cols', cols);
+    for (let k = 1; k <= N; k++){ const i = k - 1, f = Math.floor(i / cols), c = i % cols; cells[k].style.gridRow = f + 1; cells[k].style.gridColumn = (f % 2 === 0 ? c : cols - 1 - c) + 1; }
+    fichas();
+  }
+  function ponFicha(f, k, esYo){
+    if (k < 1){ f.hidden = true; return; }
+    f.hidden = false; const c = cells[k], sq = c.offsetWidth;
+    f.style.left = (c.offsetLeft + (esYo ? .03 : .52) * sq) + 'px'; f.style.top = (c.offsetTop + (esYo ? .48 : .54) * sq) + 'px';
+  }
+  function fichas(){
+    ponFicha(yo, pos.yo, true); ponFicha(tort, pos.tort, false);
+    const s = (pos.yo < 1 ? AV : '') + (pos.tort < 1 ? '🐢' : ''); $('salida').innerHTML = '';
+    if (s){ $('salida').appendChild(document.createTextNode('Salida: ')); $('salida').appendChild(K.el('b', null, s)); }
+  }
+  function brinca(f){ f.classList.remove('brinca'); void f.offsetWidth; f.classList.add('brinca'); }
+  function pinta(i, v){ const ps = dados.children[i].children; [].forEach.call(ps, (p, j) => { p.className = v && CARAS[v].indexOf(j) >= 0 ? 'on' : ''; }); }
+  /* Cada paso apaga un punto: primero los del primer dado, luego los del segundo */
+  function gasta(){
+    let k = usados++;
+    for (let d = 0; d < tiro.length; d++){
+      if (k < tiro[d]){ const p = dados.children[d].children[CARAS[tiro[d]][k]]; if (p) p.classList.add('usado'); return; }
+      k -= tiro[d];
+    }
+  }
+  function estado(){
+    const mio = turno === 'yo'; $('tAv').textContent = mio ? AV : '🐢'; $('tTx').textContent = mio ? 'Te toca' : 'Turno de la tortuga';
+    dados.classList.toggle('listo', mio && fase === 'tirar');
+  }
+  function quitaPista(){ clearTimeout(pistaT); cells.forEach((c) => { if (c) c.classList.remove('sig'); }); }
+  function pista(){ quitaPista(); const k = pos.yo + 1; if (k > N) return; if (N === 10) cells[k].classList.add('sig'); else pistaT = setTimeout(() => cells[k].classList.add('sig'), 4000); }
+
+  function tirar(caras, alFinal){
+    fase = 'rodando'; estado();
+    [].forEach.call(dados.children, (d) => { d.classList.remove('rueda'); void d.offsetWidth; d.classList.add('rueda'); });
+    const n = dados.children.length, v = []; for (let d = 0; d < n; d++) v.push(K.rnd(1, caras));
+    let i = 0;
+    const iv = setInterval(() => {
+      for (let d = 0; d < n; d++) pinta(d, K.rnd(1, caras));
+      K.tono(520 + K.rnd(0, 260), .03);
+      if (++i >= 8){ clearInterval(iv); v.forEach((x, d) => pinta(d, x)); tiro = v; usados = 0; alFinal(v.reduce((a, b) => a + b, 0)); }
+    }, 75);
+    timers.push(iv);
+  }
+  dados.addEventListener('click', () => {
+    if (turno !== 'yo' || fase !== 'tirar') return;
+    tirar(DADOS[N][1], (v) => {
+      pasos = v; fase = 'mover'; estado();
+      msg(tiro.length > 1 ? 'Junta los puntos de los dos dados y avanza.' : 'Toca las casillas y di sus números.');
+      K.decir(tiro.length > 1 ? '¡Avanza! Cuenta los puntos de los dos dados.' : '¡Avanza! Toca las casillas.'); pista();
+    });
+  });
+  function tocar(k){
+    if (turno !== 'yo') return;
+    if (fase === 'tirar'){ K.decir('Primero toca el dado.'); return; }
+    if (fase !== 'mover') return;
+    const sig = pos.yo + 1;
+    if (k === sig){
+      quitaPista(); pos.yo = sig; fichas(); brinca(yo); K.decir(K.numero(sig), 'es-MX', 1); K.tono(500 + sig * 8, .1); pasos--; gasta();
+      if (pos.yo === N){ fase = 'fin'; luego(() => ganar('yo'), 700); return; }
+      if (pasos === 0){ fase = 'espera'; luego(() => revisa('yo', turnoTortuga), 700); } else pista();
+    } else {
+      K.sacude(cells[k]); cells[sig].classList.add('sig');
+      K.decir(k <= pos.yo ? 'Hacia adelante.' : 'Toca la que sigue: el ' + K.numero(sig) + '.');
+    }
+  }
+  function revisa(quien, despues){
+    const d = saltos()[pos[quien]];
+    if (!d){ despues(); return; }
+    const sube = d > pos[quien], t = sube ? '¡Una escalera! ' + (quien === 'yo' ? 'Subes' : 'Sube') + ' al ' + K.numero(d) + '.' : '¡Una víbora! ' + (quien === 'yo' ? 'Bajas' : 'Baja') + ' al ' + K.numero(d) + '.';
+    msg(t); K.decir(t); cells[d].classList.remove('brilla'); void cells[d].offsetWidth; cells[d].classList.add('brilla');
+    luego(() => { pos[quien] = d; fichas(); brinca(quien === 'yo' ? yo : tort); K.tono(sube ? 880 : 220, .25); luego(despues, 900); }, 1300);
+  }
+  function turnoTortuga(){
+    turno = 'tort'; fase = 'espera'; estado(); msg('La tortuga tira el dado…');
+    luego(() => tirar(DADOS[N][2], (v) => {
+      pasos = v; fase = 'espera';
+      const paso = () => {
+        pos.tort++; fichas(); brinca(tort); K.decir(K.numero(pos.tort), 'es-MX', 1.05); K.tono(330 + pos.tort * 5, .08); pasos--; gasta();
+        if (pos.tort === N){ fase = 'fin'; luego(() => ganar('tort'), 700); return; }
+        if (pasos > 0) luego(paso, 560);
+        else luego(() => revisa('tort', () => { turno = 'yo'; fase = 'tirar'; estado(); msg('Toca el dado.'); K.decir('¡Te toca!'); }), 600);
+      };
+      luego(paso, 450);
+    }), 800);
+  }
+  function ganar(q){
+    quitaPista();
+    const sigN = { 10:20, 20:30, 30:50 }[N];
+    if (q === 'yo') K.fin({ titulo:'¡Llegaste a la meta!', icono:AV + ' 🏆', voz:'¡Ganaste! Llegaste al ' + K.numero(N) + '.', otraTxt:'Otra carrera', sigTxt:'Camino más largo →', otra:nueva, siguiente: sigN ? () => setN(sigN) : null });
+    else K.fin({ titulo:'¡La tortuga llegó primero!', icono:'🐢 🏁', voz:'¡La tortuga ganó esta vez! ¿Otra carrera?', otraTxt:'Otra carrera', sigTxt:'Camino más largo →', otra:nueva, siguiente: sigN ? () => setN(sigN) : null });
+  }
+  function nueva(){
+    timers.forEach((t) => { clearTimeout(t); clearInterval(t); }); timers = []; quitaPista(); K.cierraFin();
+    pos = { yo:0, tort:0 }; turno = 'yo'; fase = 'tirar'; tiro = []; usados = 0;
+    yo.textContent = AV; $('miAv').textContent = AV; armar();
+    for (let d = 0; d < dados.children.length; d++) pinta(d, 6);
+    estado(); msg(DADOS[N][0] > 1 ? 'Toca los dados para empezar.' : 'Toca el dado para empezar.'); K.decir('¡A jugar! Toca el dado.');
+  }
+  function setN(n){ N = n; niv.marca(n); K.guarda('camino-n', n); nueva(); }
+  const niv = K.niveles($('niveles'), [
+    { n:10, txt:'10', aria:'Camino del 1 al 10' }, { n:20, txt:'20', aria:'Camino del 1 al 20' },
+    { n:30, txt:'30', aria:'Camino del 1 al 30 con escaleras y víboras' }, { n:50, txt:'50', aria:'Camino del 1 al 50 con dos dados' }
+  ], N, setN, 'Hasta');
+  AVS.forEach((a) => { const b = K.el('button', null, a); b.type = 'button';
+    b.addEventListener('click', () => { AV = a; K.guarda('camino-av', a); $('elige').classList.remove('on'); nueva(); }); $('avs').appendChild(b); });
+  $('cambiar').addEventListener('click', () => $('elige').classList.add('on'));
+  addEventListener('resize', () => { clearTimeout(medir.t); medir.t = setTimeout(medir, 120); });
+
+  const gN = K.lee('camino-n', 10), gA = K.lee('camino-av', null);
+  N = [10, 20, 30, 50].indexOf(gN) >= 0 ? gN : 10; niv.marca(N);
+  if (gA && AVS.indexOf(gA) >= 0) AV = gA;
+  nueva();
+  if (!gA) $('elige').classList.add('on');
+}
+</script>
+</body>
+</html>

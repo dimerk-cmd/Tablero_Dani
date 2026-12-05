@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Memorama</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@700&family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<style>
+/* Layout: barra delgada arriba y el tablero ocupa todo lo demás.
+   Pares: 6, 10, 15, 20 o 24. Modo Dibujos (dos iguales) o Palabras (el dibujo con su palabra escrita). */
+:root{--fondo:#efe6ff;--cols:10;--rows:3}
+.app{grid-template-rows:auto minmax(0,1fr);gap:1.4vh}
+.dato{font-weight:800;font-size:clamp(14px,4.2vh,17px);background:var(--papel);border-radius:999px;padding:2px 12px}
+.modo{display:flex;gap:4px}
+#revolver{width:36px;height:36px;border-radius:50%;background:var(--sol);font-weight:800;font-size:20px;line-height:1}
+#tablero{min-height:0;display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:min(1.4vh,1.1vw)}
+.ficha{position:relative;border-radius:14px;background:var(--morado);box-shadow:0 4px 0 #5a35ad;display:grid;place-items:center;min-width:0;min-height:0;overflow:hidden;
+  transition:transform .18s,background-color .18s;font-size:min(calc(60vh / var(--rows)),calc(60vw / var(--cols)));line-height:1}
+.ficha::before{content:"?";color:#fff;opacity:.55;font-weight:800;font-size:.6em}
+.ficha span{display:none}
+.ficha .pal{font-family:"Andika","Baloo 2",sans-serif;font-weight:700;color:var(--tinta)}
+.ficha.vista,.ficha.lista{background:var(--papel);box-shadow:0 4px 0 #cdbff0;transform:rotateY(180deg)}
+.ficha.vista::before,.ficha.lista::before{content:none}
+.ficha.vista span,.ficha.lista span{display:block;transform:rotateY(180deg)}
+.ficha.lista{background:#dff7e8;box-shadow:0 4px 0 var(--pasto)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="barra">
+    <h1>Memorama</h1>
+    <div class="modo" role="group" aria-label="Modo">
+      <button class="chip" type="button" data-m="dibujos">Dibujos</button>
+      <button class="chip" type="button" data-m="palabras">Palabras</button>
+    </div>
+    <div class="niveles" id="niveles"></div>
+    <span class="dato" id="pares">0 / 15</span>
+    <span class="dato" id="mov">0 intentos</span>
+    <button id="revolver" type="button" aria-label="Revolver">↻</button>
+  </header>
+  <main id="tablero"></main>
+</div>
+
+<script src="kit.js"></script>
+<script>
+{
+  const K = Kit, $ = K.$, tab = $('tablero');
+  /* Fichas: [dibujo, palabra]. Para el modo Palabras se usan las de 7 letras o menos */
+  const TODAS = [['🐶','perro'],['🐱','gato'],['🦁','león'],['🐸','rana'],['🐘','elefante'],['🦋','mariposa'],['🐢','tortuga'],['🦄','unicornio'],
+    ['🐧','pingüino'],['🐳','ballena'],['🦒','jirafa'],['🐝','abeja'],['🐰','conejo'],['🐙','pulpo'],['🦖','dinosaurio'],['🐵','mono'],
+    ['🐷','cerdo'],['🐮','vaca'],['🦊','zorro'],['🐼','panda'],['🐞','catarina'],['🐌','caracol'],['🏠','casa'],['🚗','carro'],['🚌','camión'],
+    ['✈️','avión'],['⛵','barco'],['🚀','cohete'],['🚂','tren'],['🍎','manzana'],['🍌','plátano'],['🍓','fresa'],['⭐','estrella'],['🌈','arcoíris'],
+    ['🎈','globo'],['⚽','pelota'],['🧸','osito'],['🍦','helado'],['🎂','pastel'],['🌙','luna'],['☀️','sol'],['🌸','flor'],['🌳','árbol'],['🐟','pez']];
+  const FORMA = { 6:[[4,3],[3,4]], 10:[[5,4],[4,5]], 15:[[10,3],[5,6]], 20:[[10,4],[5,8]], 24:[[12,4],[6,8]] };
+  let n = K.lee('memo-n', 15), modo = K.lee('memo-modo', 'dibujos'), abiertas = [], hechos = 0, mov = 0, bloqueo = false;
+  if (!FORMA[n]) n = 15; if (modo !== 'palabras') modo = 'dibujos';
+
+  function forma(){ const v = innerHeight > innerWidth ? 1 : 0, f = FORMA[n][v]; document.documentElement.style.setProperty('--cols', f[0]); document.documentElement.style.setProperty('--rows', f[1]); }
+  function pinta(){ $('pares').textContent = hechos + ' / ' + n; $('mov').textContent = mov + (mov === 1 ? ' intento' : ' intentos'); }
+  function ficha(k, contenido, esPalabra){
+    const b = K.el('button', 'ficha'); b.type = 'button'; b.dataset.k = k; b.setAttribute('aria-label', 'Ficha tapada');
+    const s = K.el('span', esPalabra ? 'pal' : null, contenido);
+    if (esPalabra) s.style.fontSize = Math.min(.5, 2.5 / contenido.length) + 'em';
+    b.appendChild(s); b.addEventListener('click', () => toca(b)); return b;
+  }
+  function nuevo(){
+    abiertas = []; hechos = 0; mov = 0; bloqueo = false; K.cierraFin(); forma(); tab.innerHTML = '';
+    const fuente = modo === 'palabras' ? TODAS.filter((p) => p[1].length <= 7) : TODAS;
+    const par = K.mezcla(fuente.slice()).slice(0, n), mazo = [];
+    par.forEach((p) => { mazo.push(ficha(p[1], p[0], false)); mazo.push(ficha(p[1], modo === 'palabras' ? p[1] : p[0], modo === 'palabras')); });
+    K.mezcla(mazo).forEach((b) => tab.appendChild(b));
+    pinta();
+  }
+  function toca(b){
+    if (bloqueo || b.classList.contains('vista') || b.classList.contains('lista')) return;
+    b.classList.add('vista'); b.setAttribute('aria-label', b.dataset.k); abiertas.push(b); K.tono(520, .08);
+    if (abiertas.length < 2) return;
+    mov++; const a = abiertas[0], c = abiertas[1]; abiertas = [];
+    if (a.dataset.k === c.dataset.k){
+      a.classList.add('lista'); c.classList.add('lista'); hechos++; setTimeout(K.bien, 120); K.decir(a.dataset.k);
+      if (hechos === n) setTimeout(() => K.fin({ titulo:'¡Lo lograste! 🎉', texto:'Encontraste los ' + n + ' pares en ' + mov + ' intentos.', otraTxt:'Jugar otra vez', otra:nuevo,
+        siguiente: n < 24 ? () => cambia([6, 10, 15, 20, 24][[6, 10, 15, 20, 24].indexOf(n) + 1]) : null, sigTxt:'Más fichas →' }), 700);
+    } else {
+      bloqueo = true;
+      setTimeout(() => { [a, c].forEach((x) => { x.classList.remove('vista'); x.setAttribute('aria-label', 'Ficha tapada'); }); bloqueo = false; }, 1000);
+    }
+    pinta();
+  }
+  function cambia(v){ n = v; K.guarda('memo-n', n); niv.marca(n); nuevo(); }
+  const niv = K.niveles($('niveles'), [6, 10, 15, 20, 24].map((v) => ({ n:v, txt:String(v), aria:v + ' pares' })), n, cambia, 'Pares');
+  document.querySelectorAll('[data-m]').forEach((b) => {
+    b.classList.toggle('on', b.dataset.m === modo);
+    b.addEventListener('click', () => { modo = b.dataset.m; K.guarda('memo-modo', modo); document.querySelectorAll('[data-m]').forEach((x) => x.classList.toggle('on', x === b)); nuevo(); });
+  });
+  $('revolver').addEventListener('click', nuevo);
+  addEventListener('resize', forma);
+  nuevo();
+}
+</script>
+</body>
+</html>
