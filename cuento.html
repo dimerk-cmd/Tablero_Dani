@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuentos de Daniela</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@700&family=Baloo+2:wght@600;800&family=Nunito:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: one reading column, like the pages of a picture book — picture on top, big read-aloud text below. Single theme by choice. */
+:root{
+  color-scheme: light;
+  --hoja: #E3F2DC;      /* page background, pale leaf */
+  --papel: #FBFDF6;     /* card paper */
+  --selva: #17382B;     /* ink, deep jungle green */
+  --helecho: #2F7D4F;   /* mid green */
+  --mango: #F2A51D;     /* accent */
+  --coral: #E8556B;     /* Daniela's color */
+  --display: "Baloo 2", "Trebuchet MS", "Arial Rounded MT Bold", sans-serif;
+  --body: "Nunito", "Avenir Next", "Segoe UI", sans-serif;
+}
+*{box-sizing:border-box}
+html{background:var(--hoja)}
+body{margin:0;background:var(--hoja);color:var(--selva);font-family:var(--body);font-size:20px;line-height:1.6}
+main{max-width:660px;margin:0 auto;padding:28px 16px 56px;display:flex;flex-direction:column;gap:32px}
+header{display:flex;flex-direction:column;gap:6px}
+.eyebrow{font-weight:700;font-size:15px;letter-spacing:.08em;text-transform:uppercase;color:var(--helecho);margin:0}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,9vw,52px);line-height:1.05;margin:0;text-wrap:balance}
+h1 span{color:var(--coral)}
+.pagina{background:var(--papel);border-radius:22px;overflow:hidden;border:3px solid var(--selva);display:flex;flex-direction:column}
+.pagina svg{display:block;width:100%;height:auto;border-bottom:3px solid var(--selva)}
+.texto{padding:18px 20px 22px;display:flex;flex-direction:column;gap:10px}
+.num{font-family:var(--display);font-weight:800;font-size:15px;color:var(--papel);background:var(--helecho);align-self:flex-start;padding:2px 12px;border-radius:999px}
+h2{font-family:var(--display);font-weight:800;font-size:28px;line-height:1.15;margin:0;text-wrap:balance}
+p{margin:0}
+.voz{font-weight:700;color:var(--helecho)}
+.fin{font-family:var(--display);font-weight:800;font-size:40px;text-align:center;color:var(--coral);margin:0}
+.rotulo{font-family:var(--display);font-weight:800}
+
+/* ---------- Biblioteca: estante de cuentos y un tema de color por cuento ---------- */
+body.t-mar{--hoja:#DDF1F7;--selva:#12344A;--helecho:#1F7A99}
+body.t-luna{--hoja:#E6E3F6;--selva:#231B4D;--helecho:#5B4BB0}
+body.t-magia{--hoja:#FCE8F1;--selva:#4A1D3F;--helecho:#B0458C}
+body.t-dino{--hoja:#F6EBD2;--selva:#3B2A14;--helecho:#A8621E}
+body.t-nieve{--hoja:#E4F1F8;--selva:#17324D;--helecho:#2E7FB8}
+html{background:transparent}
+body{min-height:100vh;transition:background-color .2s}
+.cuento,#estante{max-width:660px;margin:0 auto;padding:20px 16px 56px;display:flex;flex-direction:column;gap:28px}
+#estante{max-width:920px}
+.cuento[hidden],#estante[hidden]{display:none}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--selva);outline-offset:3px}
+.libros{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+@media (min-width:720px){.libros{grid-template-columns:repeat(3,1fr)}}
+.libro{background:var(--papel);border:3px solid var(--selva);border-radius:20px;overflow:hidden;padding:0 0 12px;display:flex;flex-direction:column;gap:2px;text-align:left;box-shadow:0 5px 0 var(--selva);transition:transform .12s,box-shadow .12s}
+.libro:active{transform:translateY(4px);box-shadow:0 1px 0 var(--selva)}
+.libro svg{display:block;width:100%;height:auto;border-bottom:3px solid var(--selva);margin-bottom:8px}
+.lt{font-family:var(--display);font-weight:800;font-size:19px;line-height:1.15;padding:0 12px;text-wrap:balance}
+.ls{font-weight:700;font-size:14px;padding:0 12px;color:var(--helecho);text-transform:uppercase;letter-spacing:.06em}
+.libro.t-mar .ls{color:#1F7A99}.libro.t-luna .ls{color:#5B4BB0}.libro.t-magia .ls{color:#B0458C}.libro.t-dino .ls{color:#A8621E}.libro.t-nieve .ls{color:#2E7FB8}
+.volver{position:sticky;top:8px;z-index:5;align-self:flex-start;font-family:var(--display);font-weight:800;font-size:17px;background:var(--selva);color:var(--papel);border:0;border-radius:999px;padding:6px 18px;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.otro{align-self:center;font-family:var(--display);font-weight:800;font-size:20px;background:var(--mango);color:var(--selva);border:3px solid var(--selva);border-radius:999px;padding:8px 26px;box-shadow:0 4px 0 var(--selva)}
+.rotulo{font-family:var(--display);font-weight:800}
+@media (prefers-reduced-motion:reduce){.libro,body{transition:none}}
+
+body.t-ciudad{--hoja:#E3ECF7;--selva:#1B2E4B;--helecho:#3B6FB5}
+body.t-granja{--hoja:#F3EBD9;--selva:#3A2A1A;--helecho:#B5532F}
+body.t-mercado{--hoja:#FDEBDD;--selva:#45211A;--helecho:#D9622B}
+.libro.t-ciudad .ls{color:#3B6FB5}.libro.t-granja .ls{color:#B5532F}.libro.t-mercado .ls{color:#D9622B}
+.nuevo{font-family:var(--display);font-weight:800;font-size:12px;background:var(--coral);color:#fff;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+
+/* ---------- Modos: Leer juntos (texto largo) y Lee tú (una frase corta para que ella lea) ---------- */
+.modo{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.modo button{font-family:var(--display);font-weight:800;font-size:17px;border:3px solid var(--selva);background:var(--papel);color:var(--selva);border-radius:999px;padding:4px 16px}
+.modo button[aria-pressed="true"]{background:var(--selva);color:var(--papel)}
+.modo small{display:block;width:100%;font-size:14px;color:var(--helecho);font-weight:700}
+.facil{display:none;flex-wrap:wrap;gap:4px 12px;font-family:"Andika",var(--body);font-weight:700;font-size:clamp(30px,8vw,46px);line-height:1.25}
+.facil button{background:none;border:0;padding:0 .05em;border-radius:10px;font:inherit;color:inherit}
+.facil button:active{background:#fff3c4}
+body.lee .facil{display:flex}
+body.lee .largo{display:none}
+.escuchar{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;font-family:var(--display);font-weight:800;font-size:16px;background:var(--mango);color:var(--selva);border:3px solid var(--selva);border-radius:999px;padding:3px 14px;margin-top:4px}
+.escuchar svg{width:20px;height:20px;border:0!important}
+
+/* ---------- Preguntas al final ---------- */
+.preguntas{background:var(--papel);border:3px solid var(--selva);border-radius:22px;padding:18px 20px 22px;display:flex;flex-direction:column;gap:18px}
+.preg p{font-weight:700;margin:0 0 8px}
+.preg .ops{display:flex;gap:12px;flex-wrap:wrap}
+.preg .ops button{font-size:38px;line-height:1;min-width:76px;height:76px;padding:0 10px;border-radius:18px;border:3px solid var(--selva);background:#fff;font-family:var(--display);font-weight:800;color:var(--selva)}
+.preg .ops button.bien{background:#dff7e8;border-color:#2fbf71}
+.preg .ops button.no{animation:sacude .35s}
+.preg.lista p::after{content:" ✓";color:#2fbf71}
+.star{position:fixed;font-size:30px;pointer-events:none;z-index:40;animation:vuela .9s ease-out forwards}
+@keyframes sacude{0%,100%{translate:0}25%{translate:-7px}75%{translate:7px}}
+@keyframes vuela{to{transform:translate(var(--dx),var(--dy)) rotate(200deg);opacity:0}}
+</style>
+</head>
+<body>
+<div id="sprites"></div>
+
+<main id="estante">
+  <header>
+    <p class="eyebrow">Para leer juntos</p>
+    <h1>Cuentos de <span>Daniela</span></h1>
+  </header>
+  <div class="libros" id="libros"></div>
+</main>
+<div id="lector"></div>
+
+<script src="datos-cuentos.js"></script>
+<script src="kit.js"></script>
+<script>
+{
+  const D = window.CUENTOS, K = window.Kit, estante = K.$('estante'), lector = K.$('lector');
+  const OIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>';
+  const NUEVOS = ['ciudad', 'granja', 'mercado'];
+  let modo = K.lee('cuentos-modo', 'juntos') === 'lee' ? 'lee' : 'juntos', abierto = null;
+  K.$('sprites').innerHTML = D.sprites;
+  const plano = (html) => { const d = document.createElement('div'); d.innerHTML = html; return d.textContent.replace(/\s+/g, ' ').trim(); };
+
+  D.lista.forEach((c) => {
+    const b = K.el('button', 'libro t-' + c.tema); b.type = 'button';
+    b.innerHTML = c.portada + '<span class="lt"></span><span class="ls"></span>';
+    b.querySelector('.lt').textContent = c.tituloPlano;
+    b.querySelector('.ls').textContent = c.seccion;
+    if (NUEVOS.indexOf(c.id) >= 0) b.querySelector('.ls').appendChild(K.el('span', 'nuevo', 'nuevo'));
+    b.addEventListener('click', () => abrir(c));
+    K.$('libros').appendChild(b);
+  });
+
+  function ponModo(m){
+    modo = m; K.guarda('cuentos-modo', m); document.body.classList.toggle('lee', m === 'lee');
+    lector.querySelectorAll('[data-m]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.m === m ? 'true' : 'false'));
+  }
+  function abrir(c){
+    abierto = c; estante.hidden = true; lector.innerHTML = '';
+    document.body.className = 't-' + c.tema; ponModo(modo);
+    const a = K.el('article', 'cuento');
+    const volver = K.el('button', 'volver', '← Cuentos'); volver.type = 'button'; volver.addEventListener('click', cerrar); a.appendChild(volver);
+    const h = K.el('header'); h.appendChild(K.el('p', 'eyebrow', c.eyebrow));
+    const h1 = K.el('h1'); h1.innerHTML = c.titulo; h.appendChild(h1);
+    const md = K.el('div', 'modo');
+    [['juntos', 'Leer juntos'], ['lee', 'Lee tú']].forEach(([m, t]) => {
+      const b = K.el('button', null, t); b.type = 'button'; b.dataset.m = m; b.setAttribute('aria-pressed', m === modo ? 'true' : 'false');
+      b.addEventListener('click', () => ponModo(m)); md.appendChild(b);
+    });
+    md.appendChild(K.el('small', null, 'Lee tú: una frase corta en cada página para que Daniela la lea. Al final hay preguntas.'));
+    h.appendChild(md); a.appendChild(h);
+    c.paginas.forEach((p, i) => {
+      const sec = K.el('section', 'pagina'); sec.innerHTML = p.svg;
+      const tx = K.el('div', 'texto');
+      tx.appendChild(K.el('span', 'num', (i + 1) + ' de ' + c.paginas.length));
+      tx.appendChild(K.el('h2', null, p.titulo));
+      const largo = K.el('div', 'largo'); largo.innerHTML = p.texto; tx.appendChild(largo);
+      const facil = K.el('div', 'facil');
+      p.facil.split(' ').forEach((w) => { const b = K.el('button', null, w); b.type = 'button'; b.addEventListener('click', () => K.decir(w.replace(/[¡!¿?.,]/g, ''))); facil.appendChild(b); });
+      tx.appendChild(facil);
+      const oir = K.el('button', 'escuchar'); oir.type = 'button'; oir.innerHTML = OIR + 'Escuchar';
+      oir.addEventListener('click', () => K.decir(modo === 'lee' ? p.facil : p.titulo + '. ' + plano(p.texto).replace(/Fin$/, ''), 'es-MX', modo === 'lee' ? .8 : .95));
+      tx.appendChild(oir); sec.appendChild(tx); a.appendChild(sec);
+    });
+    if (c.preguntas && c.preguntas.length){
+      const pr = K.el('section', 'preguntas'); pr.appendChild(K.el('h2', null, 'Preguntas del cuento'));
+      c.preguntas.forEach((q) => {
+        const d = K.el('div', 'preg'), p = K.el('p', null, q.p), ops = K.el('div', 'ops');
+        p.addEventListener('click', () => K.decir(q.p));
+        K.mezcla(q.ops.map((o, k) => ({ o, ok: k === q.ok }))).forEach((x) => {
+          const b = K.el('button', null, x.o); b.type = 'button';
+          b.addEventListener('click', () => {
+            if (d.classList.contains('lista')) return;
+            if (x.ok){ b.classList.add('bien'); d.classList.add('lista'); K.bien(); K.estrellas(b, 10); K.decir('¡Muy bien!'); }
+            else K.sacude(b);
+          });
+          ops.appendChild(b);
+        });
+        d.appendChild(p); d.appendChild(ops); pr.appendChild(d);
+      });
+      a.appendChild(pr);
+    }
+    const otro = K.el('button', 'otro', 'Leer otro cuento'); otro.type = 'button'; otro.addEventListener('click', cerrar); a.appendChild(otro);
+    lector.appendChild(a); window.scrollTo(0, 0);
+  }
+  function cerrar(){ abierto = null; lector.innerHTML = ''; estante.hidden = false; document.body.className = modo === 'lee' ? 'lee' : ''; window.scrollTo(0, 0); speechSynthesis && speechSynthesis.cancel && speechSynthesis.cancel(); }
+}
+</script>
+</body>
+</html>

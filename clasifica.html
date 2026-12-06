@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>¿Dónde va?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<style>
+/* Layout: arriba la charola con las cosas sueltas, abajo los botes. Se arrastra al bote, o se toca la cosa y luego el bote.
+   Nivel 1 color · 2 forma · 3 tipo · 4 ¿cuál no va? · 5 dos cosas a la vez (forma y color, botes en tabla de 2×2). */
+:root{--fondo:#ffecd2}
+.app{grid-template-rows:auto auto minmax(0,1fr)}
+#zona{position:relative;min-height:0;display:grid}
+.clasif{display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1.15fr);gap:1.6vh;min-height:0}
+.clasif.matriz{grid-template-rows:none;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:2vw}
+.charola,.caja{display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:4px;min-height:0}
+.charola{background:rgba(255,255,255,.55);border-radius:26px;padding:6px}
+.botes{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:2vw;min-height:0}
+.matriz .botes{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:1.4vh 1.4vw}
+.bote{display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0;border-radius:24px;background:var(--papel);border:4px dashed #e2b44f;padding:4px;transition:transform .12s,border-color .12s}
+.bote.hot{border-style:solid;border-color:var(--tinta);transform:scale(1.03)}
+.cab{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:800;font-size:clamp(15px,4.6vh,22px);line-height:1.1;padding:2px 4px}
+.cab .ic{font-size:1.5em;line-height:1}
+.cab .muestra{width:1.3em;height:1.3em;border-radius:50%;flex:none;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
+.cab svg{width:1.5em;height:1.5em;flex:none}
+.caja{align-content:flex-start;padding:2px}
+.it{font-size:var(--fs,48px);line-height:1;width:1.25em;height:1.2em;border-radius:22%;touch-action:none;position:relative;display:grid;place-items:center;flex:none}
+.it svg{width:1em;height:1em;display:block}
+.it.chico svg{width:.66em;height:.66em}
+.it.sel{background:#fff;box-shadow:0 0 0 4px var(--coral);scale:1.1}
+.it.drag{z-index:10;filter:drop-shadow(0 10px 10px rgba(31,42,85,.3))}
+.it.back{transition:transform .25s ease-out}
+.it.entra{animation:pop .3s}
+.cuatro{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2vw;min-height:0;align-items:center}
+.op4{aspect-ratio:1;max-height:100%;width:100%;border-radius:26px;background:var(--papel);box-shadow:0 6px 0 rgba(31,42,85,.15);font-size:min(17vh,13vw);line-height:1;display:grid;place-items:center;justify-self:center}
+.op4.bien{background:#dff7e8;box-shadow:0 6px 0 var(--pasto),0 0 0 4px var(--pasto)}
+.op4.apaga{opacity:.35}
+@media (orientation:portrait){
+  .clasif{grid-template-rows:minmax(0,1fr) minmax(0,1.1fr)}
+  .clasif.matriz{grid-template-columns:none;grid-template-rows:minmax(0,.8fr) minmax(0,1.3fr)}
+  .cuatro{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));align-items:stretch}
+  .op4{font-size:min(12vh,24vw);aspect-ratio:auto;height:100%}
+  .cab{font-size:clamp(14px,2.3vh,20px);flex-direction:column;gap:2px}
+  .matriz .cab{flex-direction:row}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="barra">
+    <h1 id="titulo">¿Dónde va?</h1>
+    <div class="puntos" id="dots" aria-hidden="true"></div>
+    <div class="niveles" id="niveles"></div>
+  </header>
+  <div class="fila">
+    <button class="instr" id="instr" type="button" aria-label="Escuchar otra vez">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+      <span id="instrT"></span>
+    </button>
+    <button id="sig" class="boton go" type="button" hidden>Siguiente →</button>
+  </div>
+  <main id="zona"></main>
+</div>
+
+<script src="kit.js"></script>
+<script>
+{
+  const K = Kit, $ = K.$, zona = $('zona'), sig = $('sig'), dots = $('dots');
+  const instr = K.instruccion($('instr'), $('instrT'));
+  /* Cada cosa: emoji|nombre con artículo (el artículo da género y número para lo que se dice) */
+  const COLORES = {
+    rojo:{ hex:'#e53935', nom:'Rojo', a:['rojo','roja','rojos','rojas'], items:['🍎|la manzana','🍓|la fresa','🍒|las cerezas','🍅|el jitomate','🚒|el camión de bomberos','🎈|el globo','🐞|la catarina','🌹|la rosa','🦀|el cangrejo','🌶️|el chile'] },
+    azul:{ hex:'#1e88e5', nom:'Azul', a:['azul','azul','azules','azules'], items:['🐳|la ballena','🫐|las moras','💧|la gota','🧢|la gorra','👖|el pantalón','🦋|la mariposa','🐬|el delfín','🚙|la camioneta','🧊|el hielo'] },
+    amarillo:{ hex:'#fdd835', nom:'Amarillo', a:['amarillo','amarilla','amarillos','amarillas'], items:['🍌|el plátano','🌻|el girasol','⭐|la estrella','🐥|el pollito','🌽|el elote','🧀|el queso','🚕|el taxi','🌙|la luna','🐝|la abeja'] },
+    verde:{ hex:'#43a047', nom:'Verde', a:['verde','verde','verdes','verdes'], items:['🐸|la rana','🥦|el brócoli','🍏|la manzana verde','🥒|el pepino','🌵|el cactus','🐢|la tortuga','🍀|el trébol','🦖|el dinosaurio','🌲|el pino','🥑|el aguacate','🦎|la lagartija'] }
+  };
+  const CATS = {
+    animales:{ ic:'🐾', nom:'Animales', items:['🐶|el perro','🐱|el gato','🐴|el caballo','🐷|el cerdito','🐮|la vaca','🐔|la gallina','🐰|el conejo','🦁|el león','🐘|el elefante','🦒|la jirafa','🐵|el mono','🐼|el panda'] },
+    frutas:{ ic:'🍎', nom:'Frutas', items:['🍌|el plátano','🍇|las uvas','🍓|la fresa','🍉|la sandía','🍍|la piña','🍊|la naranja','🥭|el mango','🍐|la pera','🥝|el kiwi','🍒|las cerezas'] },
+    viajar:{ ic:'🚗', nom:'Para viajar', items:['🚌|el camión','✈️|el avión','🚲|la bicicleta','🚂|el tren','⛵|el barco','🚁|el helicóptero','🛴|el patín del diablo','🏍️|la moto','🚀|el cohete'] },
+    ropa:{ ic:'👕', nom:'Ropa', items:['👖|el pantalón','👗|el vestido','🧦|los calcetines','👟|los tenis','🧢|la gorra','🧥|la chamarra','🧤|los guantes','👒|el sombrero','🩳|el short'] },
+    juguetes:{ ic:'🧸', nom:'Juguetes', items:['⚽|la pelota','🪀|el yoyo','🪁|el papalote','🎲|el dado','🧩|el rompecabezas','🎈|el globo','🏀|el balón','🪅|la piñata'] },
+    vuelan:{ ic:'☁️', nom:'Vuelan', items:['🐦|el pájaro','🦋|la mariposa','🐝|la abeja','🦅|el águila','🦉|el búho','🦇|el murciélago','🕊️|la paloma','🦜|el perico'] },
+    nadan:{ ic:'🌊', nom:'Nadan', items:['🐟|el pez','🐙|el pulpo','🐬|el delfín','🐳|la ballena','🦈|el tiburón','🐠|el pez payaso','🦑|el calamar'] },
+    caminan:{ ic:'🌳', nom:'Caminan', items:['🐘|el elefante','🦁|el león','🐴|el caballo','🦒|la jirafa','🐻|el oso','🐄|la vaca','🐕|el perro','🦓|la cebra'] }
+  };
+  const FRASE = { frutas:['es una fruta','son frutas'], animales:['es un animal','son animales'], viajar:['sirve para viajar','sirven para viajar'],
+    ropa:['es ropa','son ropa'], juguetes:['es un juguete','son juguetes'], vuelan:['vuela','vuelan'], nadan:['nada','nadan'], caminan:['camina','caminan'],
+    pelotas:['es una pelota','son pelotas'], cielo:['está en el cielo','están en el cielo'], mascotas:['es una mascota','son mascotas'] };
+  const FORMAS = {
+    circulo:{ nom:'Círculos', s:'un círculo', d:'<circle cx="50" cy="50" r="42"/>' },
+    cuadrado:{ nom:'Cuadrados', s:'un cuadrado', d:'<rect x="9" y="9" width="82" height="82" rx="8"/>' },
+    triangulo:{ nom:'Triángulos', s:'un triángulo', d:'<path d="M50 7 93 89H7Z"/>' },
+    corazon:{ nom:'Corazones', s:'un corazón', d:'<path d="M50 89C22 68 5 52 5 31 5 16 16 6 30 6c9 0 16 5 20 13 4-8 11-13 20-13 14 0 25 10 25 25 0 21-17 37-45 58Z"/>' }
+  };
+  const TINTAS = ['#e53935','#1e88e5','#fdd835','#43a047','#8e24aa','#fb8c00'];
+  const RONDAS_L = {
+    1:[['rojo','amarillo'],['azul','verde'],['rojo','azul','amarillo'],['verde','rojo','azul'],['amarillo','verde','rojo']],
+    2:[['circulo','cuadrado'],['triangulo','circulo'],['circulo','cuadrado','triangulo'],['corazon','triangulo','cuadrado'],['circulo','corazon','triangulo']],
+    3:[['animales','frutas'],['ropa','juguetes'],['vuelan','nadan','caminan'],['frutas','viajar','ropa'],['animales','juguetes','viajar']],
+    5:[[['circulo','cuadrado'],['rojo','azul']],[['triangulo','circulo'],['amarillo','verde']],[['cuadrado','corazon'],['rojo','verde']],[['triangulo','cuadrado'],['azul','amarillo']],[['corazon','circulo'],['azul','rojo']]]
+  };
+  /* ¿Cuál no va?: tres comparten algo y el cuarto (el último) no; revisados para que solo haya una respuesta */
+  const RAROS = {
+    facil:[['🍎|la manzana','🍌|el plátano','🍇|las uvas','🚗|el carro','frutas'],['🐶|el perro','🐱|el gato','🐮|la vaca','👕|la playera','animales'],
+      ['🚗|el carro','✈️|el avión','🚲|la bicicleta','🐘|el elefante','viajar'],['👕|la playera','👖|el pantalón','🧦|los calcetines','🍓|la fresa','ropa'],
+      ['🧸|el osito','⚽|la pelota','🪁|el papalote','🍐|la pera','juguetes'],['🐟|el pez','🐙|el pulpo','🐬|el delfín','🦁|el león','nadan'],
+      ['🐦|el pájaro','🦋|la mariposa','🦅|el águila','🐢|la tortuga','vuelan'],['🍓|la fresa','🍉|la sandía','🍍|la piña','🧢|la gorra','frutas']],
+    color:[['🍎|la manzana','🚒|el camión de bomberos','🎈|el globo','🍌|el plátano','rojo'],['🍌|el plátano','🌻|el girasol','🐥|el pollito','🐸|la rana','amarillo'],
+      ['🐸|la rana','🥦|el brócoli','🌲|el pino','🍓|la fresa','verde'],['🐳|la ballena','🫐|las moras','👖|el pantalón','🌽|el elote','azul']],
+    dificil:[['🐦|el pájaro','🐝|la abeja','🦉|el búho','🐟|el pez','vuelan'],['🐘|el elefante','🦒|la jirafa','🐴|el caballo','🐬|el delfín','caminan'],
+      ['🍎|la manzana','🍐|la pera','🍊|la naranja','🥕|la zanahoria','frutas'],['🚲|la bicicleta','🛴|el patín del diablo','🏍️|la moto','🧸|el osito','viajar'],
+      ['⚽|la pelota','🏀|el balón','🎾|la pelota de tenis','🎲|el dado','pelotas'],['🌞|el sol','⭐|la estrella','🌙|la luna','🌳|el árbol','cielo'],
+      ['🐶|el perro','🐱|el gato','🐰|el conejo','🦁|el león','mascotas']]
+  };
+  const TIT = { 1:'¿De qué color?', 2:'¿Qué forma?', 3:'¿Dónde va?', 4:'¿Cuál no va?', 5:'Forma y color' };
+  let nivel = K.lee('dv-nivel', 1), ronda = 0, rondas = [], timers = [], hecho = false, sel = null, quedan = 0, fallos = 0;
+  if (!(nivel >= 1 && nivel <= 5)) nivel = 1;
+
+  const el = K.el, mezcla = K.mezcla, cap = K.cap;
+  function cosa(s){ const p = s.split('|'), art = p[1].split(' ')[0]; return { e:p[0], n:p[1], f:art === 'la' || art === 'las', pl:art === 'los' || art === 'las' }; }
+  const adj = (c, o) => COLORES[c].a[(o.pl ? 2 : 0) + (o.f ? 1 : 0)];
+  const verbo = (o) => o.pl ? 'son' : 'es';
+  const lista = (a) => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' y ' + a[a.length - 1];
+  function ajustar(caja, n, k){
+    const r = caja.getBoundingClientRect(), W = r.width - 10, H = r.height - 10; let best = 18;
+    for (let c = 1; c <= n; c++){ const s = Math.min(W / c, H / Math.ceil(n / c)); if (s > best) best = s; }
+    caja.style.setProperty('--fs', Math.min(best * (k || .74), 110) + 'px');
+  }
+  function limpiar(){ timers.forEach(clearTimeout); timers = []; hecho = false; sel = null; fallos = 0; zona.innerHTML = ''; sig.hidden = true; }
+  function festejo(texto){ hecho = true; instr.decir(texto); K.bien(); K.estrellas(zona); K.marcaPunto(dots, ronda); K.textoSig(sig, ronda === rondas.length - 1); sig.hidden = false; }
+
+  /* ---- Niveles 1, 2, 3 y 5: acomodar en botes ---- */
+  const svgForma = (f, fill) => '<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="' + fill + '" stroke="rgba(0,0,0,.18)" stroke-width="3" stroke-linejoin="round">' + FORMAS[f].d + '</g></svg>';
+  const svgMolde = (f, color) => '<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="' + (color || 'none') + '" stroke="#1f2a55" stroke-width="7" stroke-linejoin="round">' + FORMAS[f].d + '</g></svg>';
+  function armarBotes(grupos){
+    const cl = el('div', 'clasif' + (nivel === 5 ? ' matriz' : '')), ch = el('div', 'charola'), bs = el('div', 'botes');
+    cl.appendChild(ch); cl.appendChild(bs); zona.appendChild(cl);
+    const cosas = [], botes = [];
+    if (nivel === 5){
+      const [formas, colores] = grupos;
+      colores.forEach((c) => formas.forEach((f) => botes.push({ g:f + '-' + c, forma:f, color:c })));
+    } else grupos.forEach((g) => botes.push({ g }));
+    botes.forEach((B) => {
+      const b = el('div', 'bote'), cab = el('div', 'cab'), caja = el('div', 'caja'); let nombre; b.dataset.g = B.g;
+      if (nivel === 1){ const c = COLORES[B.g], m = el('span', 'muestra'); m.style.background = c.hex; cab.appendChild(m); nombre = c.nom;
+        mezcla(c.items.slice()).slice(0, 3).forEach((s) => { const o = cosa(s); o.g = B.g; cosas.push(o); }); }
+      else if (nivel === 2){ cab.innerHTML = svgMolde(B.g); nombre = FORMAS[B.g].nom;
+        for (let k = 0; k < 3; k++) cosas.push({ g:B.g, forma:B.g, tinta:K.pick(TINTAS), chico:Math.random() < .4 }); }
+      else if (nivel === 5){ cab.innerHTML = svgMolde(B.forma, COLORES[B.color].hex); nombre = FORMAS[B.forma].nom + ' ' + COLORES[B.color].a[2];
+        for (let k = 0; k < 2; k++) cosas.push({ g:B.g, forma:B.forma, color:B.color, tinta:COLORES[B.color].hex, chico:Math.random() < .4 }); }
+      else { const ct = CATS[B.g]; cab.appendChild(el('span', 'ic', ct.ic)); nombre = ct.nom;
+        mezcla(ct.items.slice()).slice(0, 3).forEach((s) => { const o = cosa(s); o.g = B.g; cosas.push(o); }); }
+      cab.appendChild(el('span', null, nivel === 5 ? COLORES[B.color].a[2] : nombre));
+      b.dataset.nom = B.g === 'viajar' ? 'cosas para viajar' : nombre.toLowerCase();
+      b.appendChild(cab); b.appendChild(caja); bs.appendChild(b);
+      b.addEventListener('click', () => { if (hecho) return; if (sel) soltar(sel, b); else K.decir(b.dataset.nom); });
+    });
+    mezcla(cosas).forEach((o) => {
+      const it = el('button', 'it'); it.type = 'button'; it.dataset.g = o.g;
+      if (o.forma){ it.innerHTML = svgForma(o.forma, o.tinta); if (o.chico) it.classList.add('chico'); it.setAttribute('aria-label', FORMAS[o.forma].s); }
+      else { it.textContent = o.e; it.setAttribute('aria-label', o.n); }
+      it._o = o; arrastrable(it); ch.appendChild(it);
+    });
+    quedan = cosas.length;
+    ajustar(ch, cosas.length); bs.querySelectorAll('.caja').forEach((c) => ajustar(c, nivel === 5 ? 3 : 4, .8));
+    return botes.map((B) => bs.querySelector('[data-g="' + B.g + '"]').dataset.nom);
+  }
+  function boteEn(x, y){ for (const b of zona.querySelectorAll('.bote')){ const r = b.getBoundingClientRect(); if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return b; } return null; }
+  const resalta = (b) => zona.querySelectorAll('.bote').forEach((x) => x.classList.toggle('hot', x === b));
+  function elegir(it){ if (sel) sel.classList.remove('sel'); sel = it; if (it){ it.classList.add('sel'); if (!it._o.forma) K.decir(it._o.n); } }
+  function volver(it){ it.classList.add('back'); it.style.transform = ''; setTimeout(() => it.classList.remove('back'), 260); }
+  function arrastrable(it){
+    let sx = 0, sy = 0, activo = false, mov = false;
+    it.addEventListener('pointerdown', (e) => { if (hecho || it.dataset.ok) return; e.preventDefault(); activo = true; mov = false; sx = e.clientX; sy = e.clientY; try { it.setPointerCapture(e.pointerId); } catch (_) {} });
+    it.addEventListener('pointermove', (e) => {
+      if (!activo) return; const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (!mov && Math.hypot(dx, dy) > 8){ mov = true; elegir(null); it.classList.remove('back'); it.classList.add('drag'); }
+      if (mov){ it.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(1.15)'; resalta(boteEn(e.clientX, e.clientY)); }
+    });
+    it.addEventListener('pointerup', (e) => {
+      if (!activo) return; activo = false;
+      if (!mov){ elegir(sel === it ? null : it); return; }
+      it.classList.remove('drag'); resalta(null); const b = boteEn(e.clientX, e.clientY);
+      if (b) soltar(it, b); else volver(it);
+    });
+    it.addEventListener('pointercancel', () => { if (!activo) return; activo = false; it.classList.remove('drag'); resalta(null); volver(it); });
+  }
+  function soltar(it, b){
+    const o = it._o; elegir(null);
+    if (o.g === b.dataset.g){
+      it.style.transform = ''; it.classList.remove('drag', 'back'); it.dataset.ok = 1; b.querySelector('.caja').appendChild(it);
+      it.classList.remove('entra'); void it.offsetWidth; it.classList.add('entra'); K.tono(660, .12); quedan--;
+      if (!quedan) timers.push(setTimeout(() => festejo('¡Muy bien! Todo está en su lugar.'), 350));
+    } else {
+      K.sacude(b); volver(it);
+      if (nivel === 1) K.decir(cap(o.n) + ' ' + verbo(o) + ' ' + adj(o.g, o) + '.');
+      else if (nivel === 2) K.decir('Es ' + FORMAS[o.forma].s + '. Va con los ' + FORMAS[o.forma].nom.toLowerCase() + '.');
+      else if (nivel === 5) K.decir('Es ' + FORMAS[o.forma].s + ' ' + COLORES[o.color].a[0] + '. Va con los ' + FORMAS[o.forma].nom.toLowerCase() + ' ' + COLORES[o.color].a[2] + '.');
+      else K.decir(cap(o.n) + ' ' + (o.pl ? FRASE[o.g][1] : FRASE[o.g][0]) + '.');
+    }
+  }
+  function nBotes(){
+    const grupos = rondas[ronda], noms = armarBotes(grupos);
+    if (nivel === 1) instr.decir('Pon cada cosa con su color.');
+    else if (nivel === 2) instr.decir('Pon cada figura con su forma. ¡El color no importa!');
+    else if (nivel === 5) instr.decir('Fíjate en la forma y en el color.', 'Cada figura va donde coinciden su forma y su color.');
+    else if (grupos.indexOf('vuelan') >= 0) instr.decir('¿Vuela, nada o camina? Pon cada uno en su lugar.');
+    else instr.decir('Pon cada uno en su grupo.', 'Pon cada uno en su grupo: ' + lista(noms) + '.');
+  }
+  /* ---- Nivel 4: ¿cuál no va? ---- */
+  const fraseDe = (cat, o, neg) => (neg ? 'no ' : '') + (COLORES[cat] ? verbo(o) + ' ' + adj(cat, o) : (o.pl ? FRASE[cat][1] : FRASE[cat][0]));
+  function n4(){
+    const R = rondas[ronda], cat = R[4], raro = cosa(R[3]), todos = mezcla(R.slice(0, 4).map(cosa));
+    instr.decir('¿Cuál no va con los demás?');
+    const cu = el('div', 'cuatro'); zona.appendChild(cu);
+    todos.forEach((o) => {
+      const b = el('button', 'op4', o.e); b.type = 'button'; b.setAttribute('aria-label', o.n); cu.appendChild(b);
+      b.addEventListener('click', () => {
+        if (hecho) return;
+        if (o.e === raro.e){ b.classList.add('bien'); [].forEach.call(cu.children, (x) => { if (x !== b) x.classList.add('apaga'); }); festejo('¡Sí! ' + cap(o.n) + ' ' + fraseDe(cat, o, true) + '.'); }
+        else { K.sacude(b); fallos++;
+          if (fallos < 2) K.decir(cap(o.n) + ' sí va con los demás. Busca el diferente.');
+          else K.decir('Tres ' + (COLORES[cat] ? 'son ' + COLORES[cat].a[2] : FRASE[cat][1]) + '. ¿Cuál no?'); }
+      });
+    });
+  }
+
+  function jugar(){ limpiar(); K.puntos(dots, rondas.length, ronda); $('titulo').textContent = TIT[nivel]; if (nivel === 4) n4(); else nBotes(); }
+  function empezar(n){
+    nivel = n; ronda = 0; K.guarda('dv-nivel', n); niv.marca(n);
+    if (n === 4) rondas = mezcla(RAROS.facil.slice()).slice(0, 4).concat(mezcla(RAROS.color.slice()).slice(0, 3), mezcla(RAROS.dificil.slice()).slice(0, 3));
+    else if (n === 5) rondas = mezcla(RONDAS_L[5].map((r) => [mezcla(r[0].slice()), mezcla(r[1].slice())]));
+    else rondas = RONDAS_L[n].map((r) => mezcla(r.slice()));
+    jugar();
+  }
+  const niv = K.niveles($('niveles'), [1, 2, 3, 4, 5], nivel, empezar);
+  sig.addEventListener('click', () => {
+    if (ronda < rondas.length - 1){ ronda++; jugar(); return; }
+    limpiar(); K.fin({ texto:'Terminaste el nivel ' + nivel + '.', otra:() => empezar(nivel), siguiente: nivel < 5 ? () => empezar(nivel + 1) : null });
+  });
+  addEventListener('resize', () => { clearTimeout(timers.r); timers.r = setTimeout(() => {
+    const ch = zona.querySelector('.charola'); if (ch) ajustar(ch, ch.children.length || 1);
+    zona.querySelectorAll('.caja').forEach((c) => ajustar(c, nivel === 5 ? 3 : 4, .8));
+  }, 120); });
+  document.addEventListener('touchmove', (e) => e.preventDefault(), { passive:false });
+  empezar(nivel);
+}
+</script>
+</body>
+</html>

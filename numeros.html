@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Cuenta y Compara</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<style>
+/* Layout: barra, instrucción, zona de juego y una fila de respuestas abajo.
+   Nivel 1 contar · 2 comparar · 3 poner tantos · 4 agregar y quitar · 5 qué número falta (hasta 20). */
+:root{--fondo:#ffe9d6;--op:clamp(50px,13vh,84px);--m:clamp(40px,14vh,72px)}
+.app{grid-template-rows:auto auto minmax(0,1fr) auto}
+#zona{position:relative;min-height:0;display:grid}
+.mat{position:relative;display:block;min-height:0;background:var(--papel);border-radius:26px;box-shadow:var(--sombra)}
+.obj{position:absolute;transform:translate(-50%,-50%);font-size:var(--fs,48px);line-height:1;padding:.08em;border-radius:22%}
+.obj b{position:absolute;right:-.2em;top:-.25em;min-width:1.4em;height:1.4em;padding:0 .25em;border-radius:999px;background:var(--coral);color:#fff;
+  font-size:max(15px,.34em);font-weight:800;line-height:1;display:grid;place-items:center;animation:pop .3s}
+.obj.ultimo b{background:var(--tinta);animation:latido .8s infinite}
+.obj.oculto{visibility:hidden}
+.obj.nuevo{animation:llega .6s ease-out both}
+.obj.nuevo::after{content:"";position:absolute;inset:-.04em;border-radius:50%;box-shadow:0 0 0 3px var(--sol);pointer-events:none}
+.obj.fuera{opacity:.2;filter:grayscale(1);pointer-events:none;transition:opacity .7s,filter .7s}
+.obj.meneo{animation:meneo .35s}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:2.5vw;min-height:0}
+.plato{position:relative;display:grid;min-height:0;padding:6px;border-radius:26px;background:var(--papel);box-shadow:var(--sombra)}
+.plato .mat{box-shadow:none;background:none;border-radius:20px}
+.plato .obj{pointer-events:none}
+.plato.bien{background:#dff7e8;box-shadow:0 5px 0 var(--pasto)}
+.plato .num{position:absolute;left:50%;bottom:-2px;transform:translate(-50%,40%);min-width:1.5em;height:1.5em;padding:0 .3em;border-radius:999px;
+  background:var(--tinta);color:#fff;font-weight:800;font-size:clamp(20px,6vh,30px);line-height:1;display:grid;place-items:center;animation:pop .3s;z-index:2}
+.tres{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:2.5vw;min-height:0}
+.huerto,.canasta{min-height:0;border-radius:26px}
+.huerto{background:var(--papel);box-shadow:var(--sombra)}
+.canasta{background:#fff6d8;border:4px dashed #e2b44f;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.cab{display:flex;align-items:center;justify-content:center;gap:10px;padding-top:4px}
+.meta{width:var(--m);height:var(--m);border-radius:50%;background:var(--tinta);color:#fff;font-weight:800;font-size:calc(var(--m)*.62);line-height:1;display:grid;place-items:center;padding-top:.06em}
+.cesto{font-size:calc(var(--m)*.8);line-height:1}
+.caja{display:flex;flex-wrap:wrap;align-content:center;justify-content:center;gap:2px;padding:6px;height:100%;min-height:0}
+.canasta .caja{align-content:flex-start}
+.fruta{font-size:var(--fs,44px);line-height:1;width:1.25em;height:1.2em;display:grid;place-items:center;border-radius:22%;flex:none}
+.fruta.pop{animation:pop .25s}
+.tira{display:flex;align-items:center;justify-content:center;gap:min(2vw,14px);flex-wrap:wrap;align-content:center}
+.cas{width:var(--c);height:var(--c);border-radius:22%;background:var(--papel);box-shadow:var(--sombra);font-weight:800;font-size:calc(var(--c)*.5);line-height:1;display:grid;place-items:center;padding-top:.06em}
+.cas.par{background:#fff3c4}
+.cas.falta{background:none;box-shadow:none;border:4px dashed var(--tinta);color:var(--coral)}
+.cas.falta.lista{border:0;background:#dff7e8;box-shadow:0 5px 0 var(--pasto);color:var(--tinta);animation:pop .35s}
+:root{--c:clamp(52px,20vh,110px)}
+#bar{display:flex;align-items:center;justify-content:center;gap:14px;min-height:var(--op)}
+#ops{display:flex;gap:14px}
+.op{width:var(--op);height:var(--op);border-radius:50%;background:var(--sol);font-weight:800;font-size:calc(var(--op)*.56);line-height:1;padding-top:.08em;box-shadow:0 5px 0 rgba(31,42,85,.25)}
+.op.bien{background:var(--pasto);color:#fff}
+@keyframes latido{0%,100%{scale:1}50%{scale:1.3}}
+@keyframes llega{from{transform:translate(-50%,-190%) scale(.4);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
+@keyframes meneo{0%,100%{rotate:0deg}30%{rotate:-12deg}70%{rotate:12deg}}
+@media (orientation:portrait){
+  .dos{grid-template-columns:1fr;grid-template-rows:1fr 1fr;gap:3.5vh}
+  .tres{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr);gap:1.6vh}
+  :root{--m:clamp(40px,8vh,64px);--c:clamp(52px,16vw,90px)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="barra">
+    <h1 id="titulo">¿Cuántos hay?</h1>
+    <div class="puntos" id="dots" aria-hidden="true"></div>
+    <div class="niveles" id="niveles"></div>
+  </header>
+  <div class="fila">
+    <button class="instr" id="instr" type="button" aria-label="Escuchar otra vez">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+      <span id="instrT"></span>
+    </button>
+  </div>
+  <main id="zona"></main>
+  <div id="bar">
+    <div id="ops"></div>
+    <button id="listo" class="boton" type="button" hidden>¡Listo!</button>
+    <button id="sig" class="boton go" type="button" hidden>Siguiente →</button>
+  </div>
+</div>
+
+<script src="kit.js"></script>
+<script>
+{
+  const K = Kit, $ = K.$, NUM = K.NUM;
+  const zona = $('zona'), ops = $('ops'), sig = $('sig'), listo = $('listo'), dots = $('dots');
+  const instr = K.instruccion($('instr'), $('instrT'));
+  const OBJ = [['🍓','fresa','fresas',1],['🍎','manzana','manzanas',1],['🐟','pez','peces'],['⭐','estrella','estrellas',1],['🐞','catarina','catarinas',1],
+    ['🎈','globo','globos'],['🐥','pollito','pollitos'],['🌸','flor','flores',1],['🍪','galleta','galletas',1],['🚗','carrito','carritos'],
+    ['🦋','mariposa','mariposas',1],['🐸','rana','ranas',1],['🍌','plátano','plátanos'],['🧁','pastelito','pastelitos'],['⚽','pelota','pelotas',1],['🐢','tortuga','tortugas',1]]
+    .map((a) => ({ e:a[0], s:a[1], p:a[2], f:!!a[3] }));
+  const CANASTA = OBJ.filter((o) => '🍓🍎🍪🍌🌸🧁⚽'.indexOf(o.e) >= 0);
+  const llegan = (b, f) => b === 1 ? 'Llega ' + (f ? 'una' : 'uno') + ' más.' : 'Llegan ' + NUM[b] + ' más.';
+  const sevan = (v) => (b, f) => b === 1 ? (f ? 'Una' : 'Uno') + ' se va' + v + '.' : K.cap(NUM[b]) + ' se van' + v + '.';
+  const HIST = [
+    { e:'🐦', s:'pajarito', p:'pajaritos', mas:llegan, menos:sevan(' volando') },
+    { e:'🍪', s:'galleta', p:'galletas', f:true, mas:(b) => 'Mamá trae ' + num(b, true) + ' más.', menos:(b) => 'Te comes ' + num(b, true) + '.' },
+    { e:'🐟', s:'pez', p:'peces', mas:llegan, menos:sevan(' nadando') },
+    { e:'🎈', s:'globo', p:'globos', mas:(b) => 'Te regalan ' + num(b) + ' más.', menos:(b) => b === 1 ? 'Uno se revienta.' : K.cap(NUM[b]) + ' se revientan.' },
+    { e:'🍓', s:'fresa', p:'fresas', f:true, mas:(b) => 'Papá trae ' + num(b, true) + ' más.', menos:(b) => 'Te comes ' + num(b, true) + '.' },
+    { e:'🐸', s:'rana', p:'ranas', f:true, mas:llegan, menos:sevan(' saltando') },
+    { e:'🚗', s:'carrito', p:'carritos', mas:llegan, menos:sevan('') }
+  ];
+  const TIT = { 1:'¿Cuántos hay?', 2:'¿Dónde hay más?', 3:'Pon los que pide', 4:'Suma y quita', 5:'¿Qué número falta?' };
+  const R1 = [[2,4],[3,5],[3,5],[4,6],[5,7],[5,7],[6,8],[6,9],[7,10],[8,10]];
+  const R3 = [[2,3],[2,4],[3,5],[3,5],[4,6],[4,7],[5,7],[5,8],[6,9],[7,10]];
+  const PLAN4 = ['+','+','-','+','-','+','-','+','-','-'];
+  const RONDAS = 10;
+  let nivel = K.lee('numeros-nivel', 1), ronda = 0, timers = [], hecho = false;
+  if (!(nivel >= 1 && nivel <= 5)) nivel = 1;
+
+  const rnd = K.rnd, pick = K.pick, mezcla = K.mezcla, el = K.el;
+  const num = (n, f) => n === 1 ? (f ? 'una' : 'uno') : NUM[n];
+  const cuantos = (n, o) => n === 1 ? (o.f ? 'una ' : 'un ') + o.s : NUM[n] + ' ' + o.p;
+  const cuant = (o) => o.f ? 'Cuántas' : 'Cuántos';
+  const decir = (t) => instr.decir(t);
+  const muestra = (t) => instr.muestra(t);
+  const luego = (fn, ms) => timers.push(setTimeout(fn, ms));
+  const objeto = (e, tag) => { const b = el(tag || 'button', 'obj', e); if (!tag) b.type = 'button'; return b; };
+
+  /* Reparte los objetos en una cuadrícula con desorden para que no queden en fila */
+  function colocar(mat, total){
+    const r = mat.getBoundingClientRect(), W = r.width || 300, H = r.height || 200;
+    const celdas = total <= 5 ? 9 : total <= 8 ? 12 : 16;
+    const cols = Math.max(2, Math.round(Math.sqrt(celdas * W / H))); let filas = Math.max(2, Math.ceil(celdas / cols));
+    while (cols * filas < total) filas++;
+    const lista = mezcla([...Array(cols * filas).keys()]);
+    mat.dataset.cols = cols; mat.dataset.filas = filas; mat.dataset.forma = W > H ? 'h' : 'v'; tamano(mat, W, H);
+    [].forEach.call(mat.children, (b, i) => {
+      const c = lista[i] % cols, f = Math.floor(lista[i] / cols);
+      b.style.left = ((c + .5 + (Math.random() - .5) * .3) / cols * 100) + '%';
+      b.style.top = ((f + .5 + (Math.random() - .5) * .3) / filas * 100) + '%';
+    });
+  }
+  function tamano(mat, W, H){ const fs = Math.min(W / mat.dataset.cols, H / mat.dataset.filas) * .6; mat.style.setProperty('--fs', Math.max(24, Math.min(fs, 120)) + 'px'); }
+  function ajustar(caja, n){
+    const r = caja.getBoundingClientRect(), W = r.width - 12, H = r.height - 12; let best = 20;
+    for (let c = 1; c <= n; c++){ const s = Math.min(W / c, H / Math.ceil(n / c)); if (s > best) best = s; }
+    caja.style.setProperty('--fs', Math.min(best * .72, 96) + 'px');
+  }
+  function reajustar(){
+    zona.querySelectorAll('.mat').forEach((m) => {
+      const r = m.getBoundingClientRect(); if (!r.width) return;
+      if ((r.width > r.height ? 'h' : 'v') !== m.dataset.forma && !m.querySelector('b')) colocar(m, m.children.length); else tamano(m, r.width, r.height);
+    });
+    zona.querySelectorAll('.caja').forEach((c) => ajustar(c, 12));
+  }
+  function limpiar(){ timers.forEach(clearTimeout); timers = []; hecho = false; zona.innerHTML = ''; ops.innerHTML = ''; sig.hidden = true; listo.hidden = true; listo.onclick = null; }
+  function festejo(){ hecho = true; K.bien(); K.estrellas(zona); K.marcaPunto(dots, ronda); K.textoSig(sig, ronda === RONDAS - 1); sig.hidden = false; }
+
+  /* Tres números para elegir; el correcto siempre está */
+  function opciones(c, bien, mal, tope){
+    tope = tope || 10; ops.innerHTML = '';
+    const cand = mezcla([c - 2, c - 1, c + 1, c + 2].filter((v) => v >= 1 && v <= tope)), vals = mezcla([c, cand[0], cand[1]]);
+    vals.forEach((v) => {
+      const b = el('button', 'op', String(v)); b.type = 'button'; b.setAttribute('aria-label', K.numero(v));
+      b.onclick = () => {
+        if (hecho) return;
+        if (v === c){ [].slice.call(ops.children).forEach((x) => { if (x !== b) x.remove(); }); b.classList.add('bien'); bien(); }
+        else { K.sacude(b); K.decir(K.numero(v)); if (mal) luego(mal, 700); }
+      };
+      ops.appendChild(b);
+    });
+  }
+  /* Tocar cada objeto lo cuenta en voz alta y le pone su número */
+  function contable(mat, alFinal){
+    const objs = [].filter.call(mat.children, (b) => !b.classList.contains('fuera') && !b.classList.contains('oculto')); let k = 0;
+    objs.forEach((b) => {
+      const x = b.querySelector('b'); if (x) x.remove(); delete b.dataset.c; b.classList.remove('ultimo');
+      b.onclick = () => {
+        if (b.dataset.c){ b.classList.remove('meneo'); void b.offsetWidth; b.classList.add('meneo'); return; }
+        k++; b.dataset.c = k; b.appendChild(el('b', null, String(k))); K.decir(NUM[k], 'es-MX', .95); K.tono(392 + k * 30, .1);
+        if (k === objs.length) luego(() => alFinal(k, b), 650);
+      };
+    });
+  }
+
+  function n1(){
+    const o = pick(OBJ), r = R1[ronda], n = rnd(r[0], r[1]);
+    decir('Toca cada ' + o.s + ' para contar' + (o.f ? 'la' : 'lo') + '.');
+    const mat = el('div', 'mat'); zona.appendChild(mat);
+    for (let k = 0; k < n; k++) mat.appendChild(objeto(o.e));
+    colocar(mat, n);
+    contable(mat, (k, ult) => {
+      decir('¿' + cuant(o) + ' ' + o.p + ' hay?');
+      opciones(n, () => { decir('¡Sí! Hay ' + cuantos(n, o) + '.'); festejo(); },
+        () => { ult.classList.add('ultimo'); decir('El último número que dijiste es cuánt' + (o.f ? 'as' : 'os') + ' hay.'); });
+    });
+  }
+  function parComp(r){
+    let a, b;
+    if (r < 3){ a = rnd(1, 4); b = a + rnd(4, 6); } else if (r < 7){ a = rnd(2, 7); b = a + rnd(2, 3); } else { a = rnd(3, 9); b = a + 1; }
+    return Math.random() < .5 ? [a, b] : [b, a];
+  }
+  function n2(){
+    const o = pick(OBJ), p = parComp(ronda), mas = ronda < 4 || Math.random() < .5, pal = mas ? 'más' : 'menos';
+    $('titulo').textContent = '¿Dónde hay ' + pal + '?';
+    decir('¿Dónde hay ' + pal + ' ' + o.p + '?');
+    const dos = el('div', 'dos'); zona.appendChild(dos);
+    const platos = p.map((n) => {
+      const b = el('button', 'plato'); b.type = 'button'; b.dataset.n = n; const m = el('span', 'mat');
+      for (let k = 0; k < n; k++) m.appendChild(objeto(o.e, 'span'));
+      b.appendChild(m); dos.appendChild(b); return b;
+    });
+    platos.forEach((b) => colocar(b.firstChild, +b.dataset.n));
+    platos.forEach((b, i) => { b.onclick = () => {
+      if (hecho) return; const n = +b.dataset.n, m = +platos[1 - i].dataset.n;
+      platos.forEach((x) => { if (!x.querySelector('.num')) x.appendChild(el('span', 'num', x.dataset.n)); });
+      if (mas ? n > m : n < m){ b.classList.add('bien'); decir('¡Sí! ' + K.cap(NUM[n]) + ' es ' + pal + ' que ' + NUM[m] + '.'); festejo(); }
+      else { K.sacude(b); decir('Aquí hay ' + NUM[n] + ' y allá hay ' + NUM[m] + '. ¿Dónde hay ' + pal + '?'); }
+    }; });
+  }
+  function n3(){
+    const o = pick(CANASTA), r = R3[ronda], n = rnd(r[0], r[1]), TOT = 12; let k = 0;
+    decir('Pon ' + cuantos(n, o) + ' en la canasta.');
+    const tres = el('div', 'tres'), hu = el('div', 'huerto'), ca = el('div', 'canasta'), cab = el('div', 'cab'), c1 = el('div', 'caja'), c2 = el('div', 'caja');
+    cab.appendChild(el('span', 'meta', String(n))); cab.appendChild(el('span', 'cesto', '🧺'));
+    hu.appendChild(c1); ca.appendChild(cab); ca.appendChild(c2); tres.appendChild(hu); tres.appendChild(ca); zona.appendChild(tres);
+    for (let i = 0; i < TOT; i++){
+      const b = el('button', 'fruta', o.e); b.type = 'button';
+      b.onclick = () => {
+        if (hecho) return;
+        if (b.parentNode === c1){ c2.appendChild(b); k++; K.decir(NUM[k], 'es-MX', .95); K.tono(392 + k * 30, .1); }
+        else { c1.appendChild(b); k--; K.decir(NUM[k], 'es-MX', .95); K.tono(300, .1); }
+        b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop');
+      };
+      c1.appendChild(b);
+    }
+    ajustar(c1, TOT); ajustar(c2, TOT);
+    listo.hidden = false;
+    listo.onclick = () => {
+      if (hecho) return;
+      if (k === n){ listo.hidden = true; decir('¡Sí! Pusiste ' + cuantos(n, o) + '.'); festejo(); }
+      else if (k === 0){ K.sacude(ca); decir('La canasta está vacía. Pon ' + cuantos(n, o) + '.'); }
+      else if (k < n){ K.sacude(ca); decir('Tienes ' + num(k, o.f) + '. Necesitas ' + num(n, o.f) + '.'); }
+      else { K.sacude(ca); decir('Tienes ' + num(k, o.f) + '. ¡Son ' + (o.f ? 'muchas' : 'muchos') + '! Quita ' + (o.f ? 'algunas' : 'algunos') + '.'); }
+    };
+  }
+  function n4(){
+    const st = pick(HIST), suma = PLAN4[ronda] === '+'; let a, b, mx;
+    if (suma){ mx = ronda < 4 ? 5 : ronda < 7 ? 7 : 10; a = rnd(1, mx - 1); b = rnd(1, Math.min(4, mx - a)); }
+    else { mx = ronda < 5 ? 6 : 10; a = rnd(3, mx); b = rnd(1, Math.min(4, a - 1)); }
+    const c = suma ? a + b : a - b, total = suma ? a + b : a;
+    const mat = el('div', 'mat'); zona.appendChild(mat);
+    for (let k = 0; k < total; k++){ const o = objeto(st.e); if (suma && k >= a) o.classList.add('oculto'); mat.appendChild(o); }
+    colocar(mat, total);
+    const t1 = 'Hay ' + cuantos(a, st) + '.'; decir(t1);
+    luego(() => {
+      const t2 = suma ? st.mas(b, st.f) : st.menos(b, st.f); muestra(t1 + ' ' + t2); K.decir(t2);
+      if (suma) [].slice.call(mat.querySelectorAll('.oculto')).forEach((x, i) => luego(() => { x.classList.remove('oculto'); x.classList.add('nuevo'); }, i * 300));
+      else mezcla([].slice.call(mat.children)).slice(0, b).forEach((x, i) => luego(() => x.classList.add('fuera'), i * 300));
+      luego(() => {
+        const t3 = suma ? '¿' + cuant(st) + ' hay ahora?' : '¿' + cuant(st) + ' quedan?'; muestra(t1 + ' ' + t2 + ' ' + t3); K.decir(t3);
+        opciones(c, () => { decir('¡Sí! ' + (suma ? 'Ahora hay ' : c === 1 ? 'Queda ' : 'Quedan ') + cuantos(c, st) + '.'); festejo(); },
+          () => { const g = st.f ? 'as' : 'os'; K.decir('Tócal' + g + ' para contarl' + g + '.'); contable(mat, (k) => K.decir('Son ' + num(k, st.f) + '.')); });
+      }, 1300 + b * 300);
+    }, 2100);
+  }
+  /* Nivel 5: una fila de números en orden con uno que falta (primero hasta 10, luego hasta 20) */
+  function n5(){
+    const tope = ronda < 4 ? 10 : 20, ini = rnd(1, tope - 4), hueco = rnd(0, 4), c = ini + hueco;
+    decir('¿Qué número falta?');
+    const tira = el('div', 'tira'); zona.appendChild(tira);
+    let falta = null;
+    for (let k = 0; k < 5; k++){
+      const v = ini + k, d = el('div', 'cas' + (v % 2 === 0 ? ' par' : ''), k === hueco ? '?' : String(v));
+      if (k === hueco){ d.classList.add('falta'); falta = d; }
+      tira.appendChild(d);
+    }
+    opciones(c, () => {
+      falta.textContent = String(c); falta.classList.add('lista');
+      const serie = [0, 1, 2, 3, 4].map((k) => K.numero(ini + k)).join(', ');
+      instr.muestra('¡Sí! Faltaba el ' + c + '.'); K.decir('¡Sí! ' + serie + '.'); festejo();
+    }, () => decir(hueco === 0 ? '¿Qué número va antes del ' + K.numero(ini + 1) + '?' : '¿Qué número va después del ' + K.numero(c - 1) + '?'), tope);
+  }
+
+  function jugar(){ limpiar(); K.puntos(dots, RONDAS, ronda); $('titulo').textContent = TIT[nivel]; [n1, n2, n3, n4, n5][nivel - 1](); }
+  function empezar(n){ nivel = n; ronda = 0; K.guarda('numeros-nivel', n); niv.marca(n); jugar(); }
+  const niv = K.niveles($('niveles'), [1, 2, 3, 4, 5], nivel, empezar);
+  sig.addEventListener('click', () => {
+    if (ronda < RONDAS - 1){ ronda++; jugar(); return; }
+    limpiar(); K.fin({ texto:'Terminaste el nivel ' + nivel + '.', otra:() => empezar(nivel), siguiente: nivel < 5 ? () => empezar(nivel + 1) : null });
+  });
+  addEventListener('resize', () => { clearTimeout(reajustar.t); reajustar.t = setTimeout(reajustar, 120); });
+  empezar(nivel);
+}
+</script>
+</body>
+</html>

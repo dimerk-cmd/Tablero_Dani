@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Juegos de Daniela</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<style>
+/* Layout: menú de nueve tarjetas (en horizontal 5x2 con ¡A leer! más alta; en vertical 3x3). Al elegir una,
+   la actividad ocupa la pantalla y queda un riel angosto (izquierda en horizontal, arriba en vertical) para cambiar o volver.
+   Cada juego es su propio archivo; ACTS (abajo) dice cuál abre cada tarjeta. Estructura completa en LEEME.md. */
+:root{
+  color-scheme: light;
+  --cielo:#cfeefc; --tinta:#1f2a55; --papel:#ffffff;
+  --sol:#ffd23f; --coral:#ff6b6b; --pasto:#0f4c3a; --hoja:#e3f2dc;
+  --font:"Baloo 2", ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+  --rail:52px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--cielo);color:var(--tinta);font-family:var(--font);overflow:hidden;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+button:focus-visible{outline:3px solid var(--tinta);outline-offset:2px}
+
+/* ---------- Menú ---------- */
+#menu{height:100%;display:flex;flex-direction:column;gap:2.5vh;padding:3vh max(16px,3vw) 4vh}
+#menu h1{font-weight:800;font-size:clamp(22px,7vh,40px);line-height:1.1}
+#menu h1 span{color:var(--coral)}
+#menu p{font-weight:600;font-size:clamp(14px,3.6vh,19px);opacity:.75}
+.cards{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:max(10px,1.4vw)}
+.c-lectura{grid-row:span 2}
+.c-lectura .ico{font-size:clamp(44px,20vh,110px)}
+.card{
+  border-radius:24px;padding:1.4vh 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6vh;
+  text-align:center;min-height:0;box-shadow:0 6px 0 rgba(31,42,85,.18);transition:transform .12s, box-shadow .12s;
+}
+.card:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(31,42,85,.18)}
+.card .ico{font-size:clamp(30px,11vh,80px);line-height:1}
+.card .nom{font-weight:800;font-size:clamp(14px,4vh,24px);line-height:1.1}
+.card .sub{font-weight:600;font-size:clamp(11px,2.7vh,16px);line-height:1.2;opacity:.85}
+.c-lectura{background:#12a89d;color:#fff}
+.c-numeros{background:var(--coral);color:#fff}
+.c-camino{background:#2d6cdf;color:#fff}
+.c-clasifica{background:#ff9f43}
+.c-animalitos{background:var(--pasto);color:#fff}
+.c-letras{background:var(--papel)}
+.c-trazos{background:var(--sol)}
+.c-cuento{background:var(--hoja);color:#17382b}
+.c-memorama{background:#7b4fd6;color:#fff}
+
+/* ---------- Actividad ---------- */
+#play{height:100%;display:none;grid-template-columns:var(--rail) 1fr}
+body.playing #menu{display:none}
+body.playing #play{display:grid}
+#rail{
+  background:var(--tinta);display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 0;overflow:auto;
+}
+#rail button{
+  width:40px;height:40px;border-radius:12px;font-size:22px;line-height:1;display:grid;place-items:center;flex:none;
+  background:rgba(255,255,255,.12);
+}
+#rail button svg{width:24px;height:24px}
+#rail #home{background:var(--sol);color:var(--tinta);margin-bottom:6px}
+#rail button.on{background:#fff;box-shadow:0 0 0 3px var(--coral)}
+#rail button:focus-visible{outline-color:#fff}
+#frame{width:100%;height:100%;border:0;display:block;background:var(--cielo)}
+
+@media (orientation:portrait){
+  .cards{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
+  .c-lectura{grid-row:auto}
+  .c-lectura .ico{font-size:clamp(30px,6.5vh,80px)}
+  .card .ico{font-size:clamp(30px,6.5vh,80px)}
+  .card .nom{font-size:clamp(15px,2.5vh,26px)}
+  .card .sub{font-size:clamp(11px,1.6vh,16px)}
+  #menu h1{font-size:clamp(22px,4.4vh,40px)} #menu p{font-size:clamp(14px,2.2vh,19px)}
+  #play{grid-template-columns:1fr;grid-template-rows:var(--rail) 1fr}
+  #rail{flex-direction:row;padding:0 8px}
+  #rail #home{margin:0 6px 0 0}
+}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+<!-- modo sin conexión: inicio -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Juegos Dani">
+<meta name="theme-color" content="#cfeefc">
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+}
+</script>
+<!-- modo sin conexión: fin -->
+</head>
+<body>
+
+<main id="menu">
+  <header>
+    <h1>Juegos de <span>Daniela</span></h1>
+    <p>Toca el que quieras jugar</p>
+  </header>
+  <div class="cards">
+    <button class="card c-lectura" data-act="lectura" type="button">
+      <span class="ico" aria-hidden="true">📚</span>
+      <span class="nom">¡A leer!</span>
+      <span class="sub">Frases con dibujos en español e inglés · 4 niveles</span>
+    </button>
+    <button class="card c-numeros" data-act="numeros" type="button">
+      <span class="ico" aria-hidden="true">🔢</span>
+      <span class="nom">Cuenta y Compara</span>
+      <span class="sub">Contar, comparar y sumar · 5 niveles</span>
+    </button>
+    <button class="card c-camino" data-act="camino" type="button">
+      <span class="ico" aria-hidden="true">🎲</span>
+      <span class="nom">Camino de Números</span>
+      <span class="sub">Tira el dado y avanza · hasta 50</span>
+    </button>
+    <button class="card c-clasifica" data-act="clasifica" type="button">
+      <span class="ico" aria-hidden="true">🧺</span>
+      <span class="nom">¿Dónde va?</span>
+      <span class="sub">Agrupa por color, forma y tipo · 5 niveles</span>
+    </button>
+    <button class="card c-animalitos" data-act="animalitos" type="button">
+      <span class="ico" aria-hidden="true">🎨</span>
+      <span class="nom">Para pintar</span>
+      <span class="sub">Casas, autos y animales · por número</span>
+    </button>
+    <button class="card c-letras" data-act="letras" type="button">
+      <span class="ico" aria-hidden="true">🔤</span>
+      <span class="nom">Letras Perdidas</span>
+      <span class="sub">Completa la palabra · 5 niveles</span>
+    </button>
+    <button class="card c-trazos" data-act="trazos" type="button">
+      <span class="ico" aria-hidden="true">✏️</span>
+      <span class="nom">Trazos Cursivos</span>
+      <span class="sub">Letras, palabras y frases</span>
+    </button>
+    <button class="card c-cuento" data-act="cuento" type="button">
+      <span class="ico" aria-hidden="true">📖</span>
+      <span class="nom">Cuentos</span>
+      <span class="sub">Nueve cuentos · Lee tú y preguntas</span>
+    </button>
+    <button class="card c-memorama" data-act="memorama" type="button">
+      <span class="ico" aria-hidden="true">🧩</span>
+      <span class="nom">Memorama</span>
+      <span class="sub">Hasta 24 pares · dibujos o palabras</span>
+    </button>
+  </div>
+</main>
+
+<div id="play">
+  <nav id="rail" aria-label="Actividades">
+    <button id="home" type="button" aria-label="Volver al menú">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg>
+    </button>
+    <button data-act="lectura" type="button" aria-label="¡A leer!">📚</button>
+    <button data-act="numeros" type="button" aria-label="Cuenta y Compara">🔢</button>
+    <button data-act="camino" type="button" aria-label="Camino de Números">🎲</button>
+    <button data-act="clasifica" type="button" aria-label="¿Dónde va?">🧺</button>
+    <button data-act="animalitos" type="button" aria-label="Para pintar">🎨</button>
+    <button data-act="letras" type="button" aria-label="Letras Perdidas">🔤</button>
+    <button data-act="trazos" type="button" aria-label="Trazos Cursivos">✏️</button>
+    <button data-act="cuento" type="button" aria-label="Cuentos">📖</button>
+    <button data-act="memorama" type="button" aria-label="Memorama">🧩</button>
+  </nav>
+  <iframe id="frame" title="Actividad"></iframe>
+</div>
+
+<script>
+(function(){
+  var ACTS = {lectura:'lectura.html', numeros:'numeros.html', camino:'camino.html', clasifica:'clasifica.html',
+    animalitos:'animalitos.html', letras:'letras.html', trazos:'trazos.html', cuento:'cuento.html', memorama:'memorama.html'};
+  var frame = document.getElementById('frame');
+  var current = null, timer = null;
+
+  function open(act){
+    if(!ACTS[act] || act === current) return;
+    current = act;
+    document.body.classList.add('playing');
+    document.querySelectorAll('#rail [data-act]').forEach(function(b){ b.classList.toggle('on', b.dataset.act === act); });
+    clearTimeout(timer);
+    frame.src = ACTS[act];
+    // Si la actividad no avisa que cargó dentro del marco, se abre a pantalla completa.
+    timer = setTimeout(function(){ if(current === act) location.href = ACTS[act]; }, 7000);
+    try{ if(location.hash !== '#'+act) location.hash = act; }catch(e){}
+  }
+  function home(){
+    current = null; clearTimeout(timer);
+    document.body.classList.remove('playing');
+    frame.removeAttribute('src');
+    try{ frame.contentWindow.location.replace('about:blank'); }catch(e){}
+    try{ history.replaceState(null,'',location.pathname+location.search); }catch(e){ try{location.hash='';}catch(_){} }
+  }
+
+  window.addEventListener('message', function(e){
+    if(e.data === 'hub-ready' && e.source === frame.contentWindow){
+      clearTimeout(timer);
+      try{ e.source.postMessage('hub-ack','*'); }catch(_){}
+    } else if(e.data === 'hub-home'){ home(); }
+  });
+
+  document.querySelectorAll('[data-act]').forEach(function(b){
+    b.addEventListener('click', function(){ open(b.dataset.act); });
+  });
+  document.getElementById('home').addEventListener('click', home);
+
+  function fromHash(){
+    var h = (location.hash||'').slice(1);
+    if(ACTS[h]) open(h); else if(current) home();
+  }
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+})();
+</script>
+</body>
+</html>
