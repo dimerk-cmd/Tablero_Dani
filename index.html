@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
-/* Layout: menú de nueve tarjetas (en horizontal 5x2 con ¡A leer! más alta; en vertical 3x3). Al elegir una,
+/* Layout: menú de diez tarjetas (en horizontal 5x2; en vertical 3x4 con ¡A leer! a lo ancho). Al elegir una,
    la actividad ocupa la pantalla y queda un riel angosto (izquierda en horizontal, arriba en vertical) para cambiar o volver.
    Cada juego es su propio archivo; ACTS (abajo) dice cuál abre cada tarjeta. Estructura completa en LEEME.md. */
 :root{
@@ -32,8 +32,6 @@ button:focus-visible{outline:3px solid var(--tinta);outline-offset:2px}
 #menu h1 span{color:var(--coral)}
 #menu p{font-weight:600;font-size:clamp(14px,3.6vh,19px);opacity:.75}
 .cards{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:max(10px,1.4vw)}
-.c-lectura{grid-row:span 2}
-.c-lectura .ico{font-size:clamp(44px,20vh,110px)}
 .card{
   border-radius:24px;padding:1.4vh 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6vh;
   text-align:center;min-height:0;box-shadow:0 6px 0 rgba(31,42,85,.18);transition:transform .12s, box-shadow .12s;
@@ -51,6 +49,8 @@ button:focus-visible{outline:3px solid var(--tinta);outline-offset:2px}
 .c-trazos{background:var(--sol)}
 .c-cuento{background:var(--hoja);color:#17382b}
 .c-memorama{background:#7b4fd6;color:#fff}
+.c-sombras{background:#2b2745;color:#fff}
+.ico svg{width:1em;height:1em;display:block}
 
 /* ---------- Actividad ---------- */
 #play{height:100%;display:none;grid-template-columns:var(--rail) 1fr}
@@ -70,9 +70,8 @@ body.playing #play{display:grid}
 #frame{width:100%;height:100%;border:0;display:block;background:var(--cielo)}
 
 @media (orientation:portrait){
-  .cards{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr))}
-  .c-lectura{grid-row:auto}
-  .c-lectura .ico{font-size:clamp(30px,6.5vh,80px)}
+  .cards{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}
+  .c-lectura{grid-column:span 3}
   .card .ico{font-size:clamp(30px,6.5vh,80px)}
   .card .nom{font-size:clamp(15px,2.5vh,26px)}
   .card .sub{font-size:clamp(11px,1.6vh,16px)}
@@ -150,6 +149,11 @@ if ('serviceWorker' in navigator) {
       <span class="nom">Memorama</span>
       <span class="sub">Hasta 24 pares · dibujos o palabras</span>
     </button>
+    <button class="card c-sombras" data-act="sombras" type="button">
+      <span class="ico" aria-hidden="true"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#ffe9bd"/><path d="M64 82 Q88 82 84 60" stroke="#1d1b2c" stroke-width="7" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="68" rx="19" ry="20" fill="#1d1b2c"/><circle cx="50" cy="38" r="15" fill="#1d1b2c"/><path d="M37 33 L34 15 L48 26Z M63 33 L66 15 L52 26Z" fill="#1d1b2c"/><ellipse cx="42" cy="87" rx="8" ry="4" fill="#1d1b2c"/><ellipse cx="58" cy="87" rx="8" ry="4" fill="#1d1b2c"/></svg></span>
+      <span class="nom">Sombras</span>
+      <span class="sub">¿De quién es la sombra? · 4 niveles</span>
+    </button>
   </div>
 </main>
 
@@ -167,6 +171,7 @@ if ('serviceWorker' in navigator) {
     <button data-act="trazos" type="button" aria-label="Trazos Cursivos">✏️</button>
     <button data-act="cuento" type="button" aria-label="Cuentos">📖</button>
     <button data-act="memorama" type="button" aria-label="Memorama">🧩</button>
+    <button data-act="sombras" type="button" aria-label="Sombras"><svg style="width:26px;height:26px" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#ffe9bd"/><path d="M64 82 Q88 82 84 60" stroke="#1d1b2c" stroke-width="7" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="68" rx="19" ry="20" fill="#1d1b2c"/><circle cx="50" cy="38" r="15" fill="#1d1b2c"/><path d="M37 33 L34 15 L48 26Z M63 33 L66 15 L52 26Z" fill="#1d1b2c"/><ellipse cx="42" cy="87" rx="8" ry="4" fill="#1d1b2c"/><ellipse cx="58" cy="87" rx="8" ry="4" fill="#1d1b2c"/></svg></button>
   </nav>
   <iframe id="frame" title="Actividad"></iframe>
 </div>
@@ -174,7 +179,8 @@ if ('serviceWorker' in navigator) {
 <script>
 (function(){
   var ACTS = {lectura:'lectura.html', numeros:'numeros.html', camino:'camino.html', clasifica:'clasifica.html',
-    animalitos:'animalitos.html', letras:'letras.html', trazos:'trazos.html', cuento:'cuento.html', memorama:'memorama.html'};
+    animalitos:'animalitos.html', letras:'letras.html', trazos:'trazos.html', cuento:'cuento.html', memorama:'memorama.html',
+    sombras:'sombras.html'};
   var frame = document.getElementById('frame');
   var current = null, timer = null;
 
