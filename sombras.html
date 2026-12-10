@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Sombras</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@700&family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<style>
+/* Layout: a la izquierda el animal en color con su nombre, a la derecha tres sombras; en iPad horizontal el animal
+   va arriba y en vertical todo queda en una cuadrícula de 2×2. Se toca la sombra que corresponde.
+   Nivel 1 sombras muy distintas · 2 parecidas · 3 puros felinos · 4 las tres son del mismo animal y solo una está completa.
+   Dibujos, partes y parecidos en datos-sombras.js. */
+:root{--fondo:#e6e9ff;--oscuro:#1d1b2c}
+.app{grid-template-rows:auto auto minmax(0,1fr)}
+#zona{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:2vw}
+.modelo{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:.4vh;padding:1.6vh 1.2vw 1vh;min-height:0;min-width:0}
+.dibujo{position:relative;display:block;width:100%;height:100%;min-height:0}
+.dibujo svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.nombre{font-family:"Andika","Baloo 2",sans-serif;font-weight:700;font-size:clamp(17px,5.6vh,30px);line-height:1.1;text-align:center}
+.ops{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2vw;min-height:0}
+.op{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:.3vh;min-height:0;min-width:0;padding:1.6vh 1vw .8vh;border-radius:24px;
+  background:radial-gradient(ellipse at 50% 42%,#fffef9 0,#fff6df 55%,#ffe9bd 100%);box-shadow:0 5px 0 rgba(31,42,85,.16);transition:opacity .3s,transform .12s}
+.op:active{transform:translateY(3px)}
+.etq{font-family:"Andika","Baloo 2",sans-serif;font-weight:700;font-size:clamp(12px,3.6vh,19px);line-height:1.15;text-align:center;visibility:hidden}
+.op .color,.op .falta{opacity:0;transition:opacity .45s}
+.op.bien .color,.op.mal .color,.op.revela .color{opacity:1}
+.op.mal .falta,.op.revela .falta{opacity:1}
+.op.bien .etq,.op.mal .etq,.op.revela .etq{visibility:visible}
+.detalle .op.mal .color,.detalle .op.revela .color{opacity:0}
+.op.bien{background:#dff7e8;box-shadow:0 5px 0 var(--pasto),0 0 0 4px var(--pasto);animation:pop .35s}
+.op.mal,.op.revela{opacity:.6}
+.op.mal .etq{color:#c2453c}
+/* iPad en horizontal: el animal arriba y las sombras abajo, más grandes */
+@media (max-aspect-ratio:16/10) and (orientation:landscape){
+  #zona{grid-template-columns:none;grid-template-rows:minmax(0,.8fr) minmax(0,1.2fr);gap:1.8vh}
+  .modelo{justify-self:center;width:min(100%,62vh)}
+  .nombre{font-size:clamp(17px,3.4vh,32px)}
+  .etq{font-size:clamp(12px,2.2vh,20px)}
+  .ops{gap:2.4vw}
+}
+/* En vertical: cuadrícula de 2×2, el animal en una casilla y las tres sombras en las otras */
+@media (orientation:portrait){
+  #zona{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:2.4vw}
+  .ops{display:contents}
+  .nombre{font-size:clamp(17px,3vh,32px)}
+  .etq{font-size:clamp(12px,2vh,20px)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="barra">
+    <h1 id="titulo">Sombras</h1>
+    <div class="puntos" id="dots" aria-hidden="true"></div>
+    <div class="niveles" id="niveles"></div>
+  </header>
+  <div class="fila">
+    <button class="instr" id="instr" type="button" aria-label="Escuchar otra vez">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+      <span id="instrT"></span>
+    </button>
+    <button id="sig" class="boton go" type="button" hidden>Siguiente →</button>
+  </div>
+  <main id="zona"></main>
+</div>
+
+<script src="kit.js"></script>
+<script src="datos-sombras.js"></script>
+<script>
+{
+  const K = Kit, $ = K.$, zona = $('zona'), sig = $('sig'), dots = $('dots'), D = window.SOMBRAS, NS = 'http://www.w3.org/2000/svg';
+  const instr = K.instruccion($('instr'), $('instrT'));
+  const RONDAS = 10, OSCURO = '#1d1b2c', ROJO = '#ff6b6b';
+  const TIT = { 1:'¿De quién es la sombra?', 2:'Sombras parecidas', 3:'Sombras de felinos', 4:'¿Cuál está completa?' };
+  const NIVELES = [{ n:1, txt:'1', aria:'Nivel 1: sombras muy distintas' }, { n:2, txt:'2', aria:'Nivel 2: sombras parecidas' },
+    { n:3, txt:'3', aria:'Nivel 3: felinos' }, { n:4, txt:'4', aria:'Nivel 4: cuál está completa' }];
+  const AN = {}; D.animales.forEach((a) => { AN[a.id] = a; });
+  const IDS = D.animales.map((a) => a.id), FEL = IDS.filter((id) => AN[id].felino);
+  let nivel = K.lee('sombras-nivel', 1), ronda = 0, rondas = [], hecho = false, fallos = 0, primera = 0;
+  if (!(nivel >= 1 && nivel <= 4)) nivel = 1;
+
+  const el = K.el, mezcla = K.mezcla;
+  const de = (n) => n.indexOf('el ') === 0 ? 'del ' + n.slice(3) : 'de ' + n;
+  const falta = (p) => (/^l[ao]s /.test(D.partes[p]) ? 'le faltan ' : 'le falta ') + D.partes[p];
+  const comparte = (a, b) => (AN[a].fam || []).some((f) => (AN[b].fam || []).indexOf(f) >= 0);
+  const orden = (id) => (AN[id].orden && AN[id].orden.length) ? AN[id].orden.filter((x) => AN[x]) : mezcla(IDS.filter((x) => x !== id));
+
+  /* Dibujo: en color, como sombra (sin una parte, si se pide) o la sombra completa en rojo para mostrar lo que falta */
+  function pinta(s, c){
+    [].forEach.call(s.querySelectorAll('*'), (e) => {
+      const f = e.getAttribute('fill'); if (f && f !== 'none') e.setAttribute('fill', c);
+      const k = e.getAttribute('stroke'); if (k && k !== 'none') e.setAttribute('stroke', c);
+      e.removeAttribute('opacity');
+    });
+    s.firstChild.setAttribute('fill', c);
+  }
+  function dibujo(id, modo, quita){
+    const a = D.dibujos[id], s = document.createElementNS(NS, 'svg');
+    s.setAttribute('viewBox', a.vb); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', modo);
+    s.innerHTML = '<g>' + a.svg + '</g>';
+    if (quita) [].forEach.call(s.querySelectorAll('[data-p="' + quita + '"]'), (x) => x.remove());
+    if (modo === 'sombra') pinta(s, OSCURO); else if (modo === 'falta') pinta(s, ROJO);
+    return s;
+  }
+
+  /* Elegir las otras dos sombras de cada ronda */
+  let usados = {};
+  const menosUsado = (lista) => lista.slice().sort((a, b) => (usados[a] || 0) - (usados[b] || 0) || Math.random() - .5);
+  function otras(id){
+    let elegidas = [];
+    if (nivel === 1){
+      /* muy distintas: de otra clase de animal y otra forma de cuerpo, y distintas entre ellas */
+      const clase = (x) => AN[x].clase || x, lejos = orden(id).filter((x) => clase(x) !== clase(id) && !comparte(x, id));
+      menosUsado(lejos).forEach((x) => { if (elegidas.length < 2 && elegidas.every((y) => clase(x) !== clase(y) && !comparte(x, y))) elegidas.push(x); });
+    } else if (nivel === 2){
+      elegidas = menosUsado(orden(id).slice(0, 5)).slice(0, 2);
+    } else {
+      elegidas = menosUsado(orden(id).filter((x) => AN[x].felino).slice(0, 5)).slice(0, 2);
+    }
+    if (elegidas.length < 2) elegidas = elegidas.concat(mezcla(IDS.filter((x) => x !== id && elegidas.indexOf(x) < 0)).slice(0, 2 - elegidas.length));
+    elegidas.forEach((x) => { usados[x] = (usados[x] || 0) + 1; });
+    return elegidas;
+  }
+  /* Diez animales distintos, con al menos tres felinos */
+  function objetivos(lista){
+    const f = mezcla(lista.filter((id) => AN[id].felino)), o = mezcla(lista.filter((id) => !AN[id].felino));
+    return mezcla(f.slice(0, 3).concat(o.slice(0, RONDAS - 3)));
+  }
+  function plan(){
+    usados = {};
+    if (nivel === 3) return mezcla(FEL.slice()).map((id) => ({ id, ops: mezcla([id].concat(otras(id))) }));
+    if (nivel === 4) return objetivos(IDS.filter((id) => (AN[id].partes || []).length >= 2)).map((id) => {
+      const p = mezcla(AN[id].partes.slice()).slice(0, 2);
+      return { id, ops: mezcla([{ id }, { id, falta:p[0] }, { id, falta:p[1] }]) };
+    });
+    return objetivos(IDS).map((id) => ({ id, ops: mezcla([id].concat(otras(id))) }));
+  }
+
+  function limpiar(){ hecho = false; fallos = 0; zona.innerHTML = ''; sig.hidden = true; }
+  function jugar(){
+    limpiar(); K.puntos(dots, rondas.length, ronda); $('titulo').textContent = TIT[nivel];
+    zona.classList.toggle('detalle', nivel === 4);
+    const R = rondas[ronda], a = AN[R.id];
+    const mod = el('button', 'modelo tarjeta'), dib = el('span', 'dibujo');
+    mod.type = 'button'; mod.setAttribute('aria-label', a.n);
+    dib.appendChild(dibujo(R.id, 'color')); mod.appendChild(dib); mod.appendChild(el('span', 'nombre', a.n));
+    mod.addEventListener('click', () => K.decir(a.n));
+    const ops = el('div', 'ops'); zona.appendChild(mod); zona.appendChild(ops);
+    if (nivel === 4) instr.decir('¿Cuál sombra está completa?', 'Las tres sombras son ' + de(a.n) + '. ¿Cuál está completa?');
+    else instr.decir('¿Cuál es la sombra ' + de(a.n) + '?');
+    R.ops.forEach((o, k) => {
+      if (typeof o === 'string') o = { id:o };
+      const b = el('button', 'op'), d = el('span', 'dibujo');
+      b.type = 'button'; b.setAttribute('aria-label', 'Sombra ' + (k + 1));
+      if (o.falta) d.appendChild(dibujo(o.id, 'falta'));
+      d.appendChild(dibujo(o.id, 'sombra', o.falta)); d.appendChild(dibujo(o.id, 'color'));
+      b.appendChild(d);
+      b.appendChild(el('span', 'etq', nivel === 4 ? (o.falta ? falta(o.falta) : '¡completa!') : AN[o.id].n));
+      b.addEventListener('click', () => toca(b, o));
+      ops.appendChild(b);
+    });
+  }
+  function toca(b, o){
+    if (hecho || b.classList.contains('mal')) return;
+    const R = rondas[ronda], a = AN[R.id], bien = nivel === 4 ? !o.falta : o.id === R.id;
+    if (bien){
+      hecho = true; if (!fallos) primera++;
+      b.classList.add('bien');
+      [].forEach.call(b.parentNode.children, (x) => { if (x !== b && !x.classList.contains('mal')) x.classList.add('revela'); });
+      instr.decir(nivel === 4 ? '¡Sí! Esa sombra está completa.' : '¡Sí! Es la sombra ' + de(a.n) + '.');
+      K.bien(); K.estrellas(b); K.marcaPunto(dots, ronda);
+      K.textoSig(sig, ronda === rondas.length - 1); sig.hidden = false;
+    } else {
+      fallos++; b.classList.add('mal'); K.sacude(b);
+      K.decir(nivel === 4 ? 'A esa sombra ' + falta(o.falta) + '.' : 'Esa es la sombra ' + de(AN[o.id].n) + '. Busca otra.');
+    }
+  }
+  function empezar(n){
+    nivel = n; ronda = 0; primera = 0; K.guarda('sombras-nivel', n); niv.marca(n);
+    rondas = plan(); jugar();
+  }
+  const niv = K.niveles($('niveles'), NIVELES, nivel, empezar);
+  sig.addEventListener('click', () => {
+    if (ronda < rondas.length - 1){ ronda++; jugar(); return; }
+    limpiar(); instr.muestra('');
+    K.fin({ texto:'Terminaste el nivel ' + nivel + '. Acertaste a la primera en ' + primera + ' de ' + rondas.length + '.',
+      otra:() => empezar(nivel), siguiente: nivel < 4 ? () => empezar(nivel + 1) : null });
+  });
+  empezar(nivel);
+}
+</script>
+</body>
+</html>

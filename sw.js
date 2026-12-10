@@ -1,15 +1,15 @@
 /* Modo sin conexión de Juegos de Daniela.
    Guarda todos los archivos de la app en el dispositivo para que funcione sin internet.
    Al publicar una versión nueva: cambia VERSION y, si hay archivos nuevos, súmalos a ARCHIVOS. */
-var VERSION = '2026-12-05-1';
+var VERSION = '2026-12-10-1';
 var CACHE = 'juegos-' + VERSION;
 var CACHE_FUENTES = 'juegos-fuentes-1';
 
 var ARCHIVOS = [
   './', 'index.html', 'kit.css', 'kit.js',
   'lectura.html', 'numeros.html', 'camino.html', 'clasifica.html', 'animalitos.html',
-  'letras.html', 'trazos.html', 'cuento.html', 'memorama.html',
-  'datos-cuentos.js', 'datos-lectura.js', 'datos-trazos.js', 'dibujos.js', 'personajes.js',
+  'letras.html', 'trazos.html', 'cuento.html', 'memorama.html', 'sombras.html',
+  'datos-cuentos.js', 'datos-lectura.js', 'datos-trazos.js', 'datos-sombras.js', 'dibujos.js', 'personajes.js',
   'manifest.webmanifest', 'icono-180.png', 'icono-192.png', 'icono-512.png'
 ];
 
