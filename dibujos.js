@@ -1,4 +1,4 @@
-/* dibujos.js: los dibujos para pintar (objetos y animales). Cada dibujo es una función que traza líneas
+/* dibujos.js: los dibujos para pintar (paisajes, objetos y animales). Cada dibujo es una función que traza líneas
    en un canvas de 1000×750. Para agregar uno: escribe su función con los ayudantes (forma, trazo, circ, elip,
    tri, rect, redondo, arco, ojo, sonrisa...) y súmalo a LISTA al final. Se dibuja de atrás hacia adelante:
    cada forma borra lo que tapa y luego se delinea, así cada parte queda como un espacio para rellenar. */
@@ -837,29 +837,250 @@
     [[260, 300], [700, 120], [840, 600], [180, 560], [640, 220]].forEach(function(p){ circ(c, p[0], p[1], 7); });
   }
 
+
+  /* ---------- Paisajes: escenas completas con muchos espacios para colorear ---------- */
+  function sol(c, x, y, r){
+    circ(c, x, y, r);
+    for (var i = 0; i < 10; i++){
+      (function(a){ trazo(c, function(k){ k.moveTo(x + (r + 16) * Math.cos(a), y + (r + 16) * Math.sin(a)); k.lineTo(x + (r + 40) * Math.cos(a), y + (r + 40) * Math.sin(a)); }); })(i / 10 * TAU);
+    }
+  }
+  function nube(c, x, y, s){   // centrada en x, con la base en y
+    forma(c, function(k){
+      k.moveTo(x - 93 * s, y); k.quadraticCurveTo(x - 117 * s, y - 42 * s, x - 65 * s, y - 46 * s);
+      k.quadraticCurveTo(x - 45 * s, y - 92 * s, x + 7 * s, y - 66 * s); k.quadraticCurveTo(x + 63 * s, y - 88 * s, x + 73 * s, y - 36 * s);
+      k.quadraticCurveTo(x + 115 * s, y - 26 * s, x + 93 * s, y);
+    });
+  }
+  function pajaro(c, x, y, s){ s = s || 1; trazo(c, function(k){ k.moveTo(x - 24 * s, y); k.quadraticCurveTo(x - 12 * s, y - 15 * s, x, y); k.quadraticCurveTo(x + 12 * s, y - 15 * s, x + 24 * s, y); }); }
+  function pino(c, x, y, s){   // y: base del tronco
+    rect(c, x - 14 * s, y - 50 * s, 28 * s, 50 * s);
+    tri(c, [x - 80 * s, y - 45 * s], [x + 80 * s, y - 45 * s], [x, y - 150 * s]);
+    tri(c, [x - 64 * s, y - 112 * s], [x + 64 * s, y - 112 * s], [x, y - 205 * s]);
+    tri(c, [x - 48 * s, y - 168 * s], [x + 48 * s, y - 168 * s], [x, y - 255 * s]);
+  }
+  function frondoso(c, x, y, s){   // árbol de copa redonda; y: base del tronco
+    forma(c, function(k){ k.moveTo(x - 24 * s, y); k.lineTo(x - 15 * s, y - 150 * s); k.lineTo(x + 15 * s, y - 150 * s); k.lineTo(x + 24 * s, y); });
+    circ(c, x - 66 * s, y - 175 * s, 60 * s); circ(c, x + 66 * s, y - 175 * s, 60 * s); circ(c, x, y - 235 * s, 72 * s); circ(c, x, y - 160 * s, 58 * s);
+  }
+  function montes(c, picos, nieve){   // picos: [izquierda, x del pico, y del pico, derecha, base]
+    picos.forEach(function(m){
+      tri(c, [m[0], m[4]], [m[1], m[2]], [m[3], m[4]]);
+      if (!nieve) return;
+      var f = .3, lx = m[1] + (m[0] - m[1]) * f, rx = m[1] + (m[3] - m[1]) * f, y = m[2] + (m[4] - m[2]) * f, w = (rx - lx) / 4;
+      forma(c, function(k){ k.moveTo(m[1], m[2]); k.lineTo(rx, y); k.lineTo(rx - w, y - 18); k.lineTo(rx - 2 * w, y + 4); k.lineTo(lx + w, y - 18); k.lineTo(lx, y); });
+    });
+  }
+  function bandas(c, camino, lineas){ dentro(c, camino, function(){ lineas.forEach(function(l){ trazo(c, l); }); }); }
+
+  function playa(c){
+    sol(c, 860, 105, 52); nube(c, 210, 150, 1); nube(c, 560, 105, .75);
+    pajaro(c, 400, 210); pajaro(c, 455, 240, .8); pajaro(c, 690, 190, .9);
+    forma(c, function(k){ k.moveTo(-20, 330); for (var x = -20; x < 1020; x += 80) k.quadraticCurveTo(x + 40, 316, x + 80, 330); k.lineTo(1020, 640); k.lineTo(-20, 640); });   // mar
+    forma(c, function(k){ k.moveTo(585, 362); k.lineTo(705, 362); k.lineTo(684, 396); k.lineTo(606, 396); });   // velero
+    tri(c, [648, 356], [648, 236], [712, 356]); tri(c, [640, 356], [640, 262], [592, 356]);
+    [[90, 430], [330, 410], [820, 440], [520, 480], [190, 505], [910, 520]].forEach(function(p){
+      trazo(c, function(k){ k.moveTo(p[0] - 44, p[1]); k.quadraticCurveTo(p[0] - 22, p[1] - 18, p[0], p[1]); k.quadraticCurveTo(p[0] + 22, p[1] - 18, p[0] + 44, p[1]); });
+    });
+    forma(c, function(k){ k.moveTo(-20, 565); k.quadraticCurveTo(260, 522, 520, 548); k.quadraticCurveTo(780, 574, 1020, 524); k.lineTo(1020, 780); k.lineTo(-20, 780); });   // arena
+    forma(c, function(k){ k.moveTo(140, 705); k.quadraticCurveTo(160, 500, 245, 336); k.lineTo(276, 350); k.quadraticCurveTo(206, 512, 190, 705); });   // tronco
+    [[1, -2.95], [1, -2.3], [1, -1.62], [1, -.95], [1, -.3], [.9, .4], [.9, 2.75]].forEach(function(h){
+      var a = h[1]; elip(c, 262 + 88 * h[0] * Math.cos(a), 334 + 70 * h[0] * Math.sin(a), 92, 25, a);
+    });
+    circ(c, 246, 352, 17); circ(c, 280, 356, 17); circ(c, 262, 378, 17);   // cocos
+    rect(c, 714, 440, 14, 200);                                             // sombrilla
+    forma(c, function(k){ k.moveTo(592, 456); k.quadraticCurveTo(721, 316, 850, 456); k.quadraticCurveTo(807, 436, 764, 456); k.quadraticCurveTo(721, 436, 678, 456); k.quadraticCurveTo(635, 436, 592, 456); });
+    trazo(c, function(k){ k.moveTo(721, 386); k.quadraticCurveTo(688, 410, 678, 456); }); trazo(c, function(k){ k.moveTo(721, 386); k.quadraticCurveTo(754, 410, 764, 456); });
+    forma(c, function(k){ k.moveTo(604, 664); k.lineTo(866, 644); k.lineTo(900, 728); k.lineTo(628, 746); });   // toalla
+    bandas(c, function(k){ k.moveTo(604, 664); k.lineTo(866, 644); k.lineTo(900, 728); k.lineTo(628, 746); }, [
+      function(k){ k.moveTo(690, 640); k.lineTo(714, 760); }, function(k){ k.moveTo(780, 630); k.lineTo(806, 760); }]);
+    rect(c, 380, 590, 52, 52); rect(c, 512, 590, 52, 52); rect(c, 440, 556, 64, 86);                         // castillo
+    [380, 512].forEach(function(x){ rect(c, x, 578, 14, 14); rect(c, x + 38, 578, 14, 14); });
+    rect(c, 370, 636, 204, 66); arco(c, 472, 672, 20, 30);
+    trazo(c, function(k){ k.moveTo(472, 556); k.lineTo(472, 510); }); tri(c, [472, 510], [472, 534], [506, 522]);
+    circ(c, 290, 690, 42);                                                   // pelota
+    trazo(c, function(k){ k.moveTo(248, 690); k.quadraticCurveTo(290, 660, 332, 690); }); trazo(c, function(k){ k.moveTo(290, 648); k.quadraticCurveTo(266, 690, 290, 732); });
+    estrella(c, 935, 650, 36, 16);
+    forma(c, function(k){ k.moveTo(70, 712); k.quadraticCurveTo(52, 664, 96, 648); k.quadraticCurveTo(140, 664, 122, 712); k.closePath(); });   // concha
+    trazo(c, function(k){ k.moveTo(96, 712); k.lineTo(96, 652); }); trazo(c, function(k){ k.moveTo(84, 712); k.lineTo(72, 668); }); trazo(c, function(k){ k.moveTo(108, 712); k.lineTo(120, 668); });
+  }
+
+  function montanas(c){
+    sol(c, 610, 150, 48); nube(c, 190, 125, .9); nube(c, 870, 170, .75);
+    montes(c, [[-60, 200, 170, 470, 480], [640, 860, 150, 1080, 480], [290, 555, 215, 820, 480]], true);
+    pajaro(c, 400, 140); pajaro(c, 450, 170, .8);
+    forma(c, function(k){ k.moveTo(-20, 470); k.quadraticCurveTo(300, 440, 600, 466); k.quadraticCurveTo(820, 486, 1020, 456); k.lineTo(1020, 780); k.lineTo(-20, 780); });   // pasto
+    forma(c, function(k){ k.moveTo(250, 560); k.quadraticCurveTo(250, 500, 400, 498); k.quadraticCurveTo(560, 494, 580, 552); k.quadraticCurveTo(590, 640, 410, 650); k.quadraticCurveTo(240, 650, 250, 560); });   // lago
+    [[330, 540], [460, 560], [380, 605], [510, 612]].forEach(function(p){ trazo(c, function(k){ k.moveTo(p[0] - 30, p[1]); k.lineTo(p[0] + 30, p[1]); }); });
+    pino(c, 90, 600, .85); pino(c, 190, 660, 1); pino(c, 935, 640, .8);
+    rect(c, 772, 400, 26, 50);                                                // casita: chimenea
+    rect(c, 650, 470, 170, 116);
+    forma(c, function(k){ k.moveTo(628, 476); k.lineTo(735, 392); k.lineTo(842, 476); });
+    rect(c, 682, 512, 46, 74); circ(c, 718, 552, 5);
+    redondo(c, 752, 496, 44, 40, 5); trazo(c, function(k){ k.moveTo(774, 496); k.lineTo(774, 536); k.moveTo(752, 516); k.lineTo(796, 516); });
+    forma(c, function(k){ k.moveTo(690, 586); k.quadraticCurveTo(650, 680, 700, 780); k.lineTo(790, 780); k.quadraticCurveTo(700, 680, 722, 586); });   // caminito
+    flor(c, 560, 690); flor(c, 860, 700);
+  }
+
+  function granja(c){
+    sol(c, 110, 105, 50); nube(c, 470, 125, .85); nube(c, 840, 100, .7);
+    var cerroA = function(k){ k.moveTo(-20, 440); k.quadraticCurveTo(230, 270, 520, 440); k.lineTo(520, 780); k.lineTo(-20, 780); };
+    forma(c, cerroA);
+    bandas(c, cerroA, [40, 80, 120].map(function(d){ return function(k){ k.moveTo(-20, 440 + d); k.quadraticCurveTo(230, 270 + d, 520, 440 + d); }; }));
+    forma(c, function(k){ k.moveTo(360, 450); k.quadraticCurveTo(700, 280, 1020, 430); k.lineTo(1020, 780); k.lineTo(360, 780); });   // cerro B
+    rect(c, 826, 330, 92, 232); forma(c, function(k){ k.moveTo(826, 332); k.arc(872, 332, 46, Math.PI, 0); });   // silo
+    trazo(c, function(k){ k.moveTo(826, 400); k.lineTo(918, 400); k.moveTo(826, 470); k.lineTo(918, 470); });
+    forma(c, function(k){ k.moveTo(582, 562); k.lineTo(582, 404); k.lineTo(692, 318); k.lineTo(802, 404); k.lineTo(802, 562); });   // granero
+    forma(c, function(k){ k.moveTo(562, 414); k.lineTo(692, 298); k.lineTo(822, 414); k.lineTo(804, 426); k.lineTo(692, 328); k.lineTo(580, 426); });   // techo
+    rect(c, 642, 452, 100, 110); trazo(c, function(k){ k.moveTo(642, 452); k.lineTo(742, 562); k.moveTo(742, 452); k.lineTo(642, 562); });
+    rect(c, 670, 362, 44, 44);
+    forma(c, function(k){ k.moveTo(-20, 540); k.quadraticCurveTo(500, 500, 1020, 536); k.lineTo(1020, 780); k.lineTo(-20, 780); });   // campo de enfrente
+    frondoso(c, 330, 560, .78);
+    rect(c, -20, 590, 1040, 18); rect(c, -20, 632, 1040, 18);                // cerca
+    for (var x = 30; x < 1000; x += 120) forma(c, function(k){ k.moveTo(x, 672); k.lineTo(x, 586); k.lineTo(x + 13, 570); k.lineTo(x + 26, 586); k.lineTo(x + 26, 672); });
+    redondo(c, 110, 690, 150, 64, 22); trazo(c, function(k){ k.moveTo(130, 712); k.lineTo(240, 712); k.moveTo(130, 734); k.lineTo(240, 734); });   // paca
+    flor(c, 470, 680); flor(c, 560, 700); flor(c, 900, 690);
+  }
+
+  function ciudad(c){
+    sol(c, 890, 95, 46); nube(c, 160, 110, .8); nube(c, 705, 100, .65);
+    [[20, 250, 140], [180, 170, 125], [325, 280, 130], [475, 130, 150], [645, 230, 130], [795, 190, 185]].forEach(function(b, i){
+      if (i === 3){ trazo(c, function(k){ k.moveTo(b[0] + 75, b[1]); k.lineTo(b[0] + 75, b[1] - 50); }); circ(c, b[0] + 75, b[1] - 56, 9); }
+      if (i === 1) tri(c, [b[0] - 10, b[1]], [b[0] + b[2] / 2, b[1] - 60], [b[0] + b[2] + 10, b[1]]);
+      rect(c, b[0], b[1], b[2], 600 - b[1]);
+      var cols = b[2] > 160 ? 3 : 2, gw = (b[2] - 24 * (cols + 1)) / cols;
+      for (var y = b[1] + 26; y < 500; y += 72) for (var q = 0; q < cols; q++) redondo(c, b[0] + 24 + q * (gw + 24), y, gw, 44, 6);
+      rect(c, b[0] + b[2] / 2 - 22, 536, 44, 64);
+    });
+    rect(c, -20, 600, 1040, 40);                                             // banqueta
+    rect(c, -20, 640, 1040, 140);                                            // calle
+    for (var x = 20; x < 1000; x += 130) rect(c, x, 700, 70, 14);
+    rect(c, 166, 470, 10, 132); circ(c, 171, 460, 18);                       // farol
+    rect(c, 604, 544, 12, 58); redondo(c, 586, 430, 48, 116, 12);            // semáforo
+    circ(c, 610, 458, 13); circ(c, 610, 488, 13); circ(c, 610, 518, 13);
+    frondoso(c, 950, 604, .42);
+    forma(c, function(k){ k.moveTo(230, 742); k.lineTo(230, 700); k.lineTo(276, 700); k.lineTo(300, 660); k.lineTo(392, 660); k.lineTo(422, 700); k.lineTo(470, 700); k.lineTo(470, 742); });   // carrito
+    forma(c, function(k){ k.moveTo(296, 700); k.lineTo(314, 672); k.lineTo(342, 672); k.lineTo(342, 700); }); forma(c, function(k){ k.moveTo(356, 700); k.lineTo(356, 672); k.lineTo(384, 672); k.lineTo(404, 700); });
+    circ(c, 288, 744, 24); circ(c, 412, 744, 24);
+  }
+
+  function campamento(c){
+    forma(c, function(k){ k.moveTo(840, 72); k.bezierCurveTo(760, 80, 750, 182, 840, 190); k.bezierCurveTo(796, 166, 796, 96, 840, 72); });   // luna
+    [[120, 90, 20, 9], [330, 70, 16, 7], [560, 120, 22, 10], [680, 60, 14, 6], [950, 230, 18, 8], [250, 200, 14, 6], [450, 220, 16, 7]].forEach(function(e){ estrella(c, e[0], e[1], e[2], e[3]); });
+    montes(c, [[-40, 180, 260, 420, 470], [560, 800, 240, 1060, 470], [260, 480, 300, 720, 470]], false);
+    forma(c, function(k){ k.moveTo(-20, 470); k.quadraticCurveTo(500, 430, 1020, 470); k.lineTo(1020, 780); k.lineTo(-20, 780); });   // suelo
+    pino(c, 70, 560, .8); pino(c, 930, 580, .9); pino(c, 845, 520, .6);
+    tri(c, [430, 610], [610, 320], [790, 610]);                               // tienda
+    tri(c, [560, 610], [610, 470], [660, 610]);
+    trazo(c, function(k){ k.moveTo(610, 320); k.lineTo(610, 470); });
+    trazo(c, function(k){ k.moveTo(470, 545); k.lineTo(400, 640); k.moveTo(750, 545); k.lineTo(820, 640); });
+    [[300, 640], [208, 650], [246, 700], [352, 690], [180, 600], [320, 598]].forEach(function(p){ elip(c, p[0] - 30, p[1] + 20, 26, 18); });   // piedras
+    forma(c, function(k){ k.moveTo(196, 672); k.lineTo(332, 622); k.lineTo(340, 642); k.lineTo(204, 692); });   // leños
+    forma(c, function(k){ k.moveTo(196, 622); k.lineTo(204, 602); k.lineTo(340, 652); k.lineTo(332, 672); });
+    forma(c, function(k){ k.moveTo(214, 640); k.quadraticCurveTo(190, 560, 252, 500); k.quadraticCurveTo(250, 550, 272, 560); k.quadraticCurveTo(280, 520, 300, 506); k.quadraticCurveTo(340, 570, 320, 640); });   // fuego
+    forma(c, function(k){ k.moveTo(240, 640); k.quadraticCurveTo(232, 590, 262, 560); k.quadraticCurveTo(272, 590, 286, 592); k.quadraticCurveTo(306, 610, 296, 640); });
+    flor(c, 520, 690); flor(c, 720, 700);
+  }
+
+  function parque(c){
+    sol(c, 105, 100, 48); nube(c, 470, 115, .8); nube(c, 860, 95, .65);
+    forma(c, function(k){ k.moveTo(690, 150); k.lineTo(742, 214); k.lineTo(690, 296); k.lineTo(638, 214); });   // papalote
+    trazo(c, function(k){ k.moveTo(690, 150); k.lineTo(690, 296); k.moveTo(638, 214); k.lineTo(742, 214); });
+    trazo(c, function(k){ k.moveTo(690, 296); k.quadraticCurveTo(650, 340, 680, 380); k.quadraticCurveTo(710, 420, 660, 460); });
+    tri(c, [664, 334], [650, 352], [680, 352]); tri(c, [690, 398], [676, 416], [706, 416]);
+    forma(c, function(k){ k.moveTo(-20, 460); k.quadraticCurveTo(500, 420, 1020, 460); k.lineTo(1020, 780); k.lineTo(-20, 780); });   // pasto
+    forma(c, function(k){ k.moveTo(380, 780); k.quadraticCurveTo(420, 600, 560, 452); k.lineTo(610, 452); k.quadraticCurveTo(500, 600, 520, 780); });   // camino
+    frondoso(c, 165, 540, 1.05);
+    rect(c, 240, 606, 12, 50); rect(c, 388, 606, 12, 50);                    // banca
+    redondo(c, 226, 590, 190, 20, 6); redondo(c, 226, 548, 190, 18, 6); rect(c, 244, 566, 10, 24); rect(c, 388, 566, 10, 24);
+    forma(c, function(k){ k.moveTo(450, 640); k.lineTo(490, 390); k.lineTo(506, 390); k.lineTo(470, 640); });   // columpio
+    forma(c, function(k){ k.moveTo(650, 640); k.lineTo(614, 390); k.lineTo(630, 390); k.lineTo(670, 640); });
+    redondo(c, 478, 380, 166, 18, 8);
+    trazo(c, function(k){ k.moveTo(528, 398); k.lineTo(528, 556); k.moveTo(588, 398); k.lineTo(588, 556); });
+    redondo(c, 514, 556, 88, 18, 7);
+    rect(c, 716, 380, 14, 262); rect(c, 778, 380, 14, 262);                  // resbaladilla
+    for (var y = 420; y < 640; y += 50) rect(c, 730, y, 48, 12);
+    redondo(c, 704, 366, 104, 20, 6);
+    forma(c, function(k){ k.moveTo(806, 368); k.quadraticCurveTo(900, 380, 962, 640); k.lineTo(1004, 640); k.quadraticCurveTo(930, 350, 806, 346); });
+    [[60, 676], [948, 700]].forEach(function(b){ circ(c, b[0] - 36, b[1], 34); circ(c, b[0] + 36, b[1], 34); circ(c, b[0], b[1] - 26, 40); });   // arbustos
+    flor(c, 300, 690); flor(c, 640, 690); flor(c, 860, 690);
+  }
+
+  function cascada(c){
+    sol(c, 800, 92, 42); nube(c, 72, 70, .55);
+    for (var i = 0; i < 4; i++){
+      (function(R1){ forma(c, function(k){ k.arc(500, 430, R1, Math.PI, 0); k.lineTo(500 + R1 - 28, 430); k.arc(500, 430, R1 - 28, 0, Math.PI, true); }); })(330 - i * 28);   // arcoíris
+    }
+    forma(c, function(k){ k.moveTo(-20, 230); k.lineTo(150, 214); k.lineTo(310, 250); k.lineTo(390, 300); k.lineTo(400, 590); k.lineTo(-20, 610); });   // peña izquierda
+    forma(c, function(k){ k.moveTo(1020, 210); k.lineTo(860, 220); k.lineTo(700, 246); k.lineTo(612, 300); k.lineTo(600, 590); k.lineTo(1020, 600); });   // peña derecha
+    trazo(c, function(k){ k.moveTo(60, 330); k.lineTo(180, 350); k.moveTo(140, 450); k.lineTo(300, 470); k.moveTo(720, 360); k.lineTo(860, 340); k.moveTo(760, 470); k.lineTo(940, 450); });
+    var agua = function(k){ k.moveTo(388, 296); k.lineTo(616, 296); k.lineTo(628, 580); k.lineTo(372, 580); };
+    forma(c, agua);
+    bandas(c, agua, [440, 500, 560].map(function(x){ return function(k){ k.moveTo(x, 290); k.quadraticCurveTo(x - 14, 380, x, 440); k.quadraticCurveTo(x + 14, 500, x, 590); }; }));
+    forma(c, function(k){ k.moveTo(-20, 560); k.quadraticCurveTo(500, 520, 1020, 556); k.lineTo(1020, 780); k.lineTo(-20, 780); });   // pasto
+    forma(c, function(k){ k.moveTo(320, 566); k.quadraticCurveTo(500, 530, 690, 566); k.quadraticCurveTo(740, 660, 840, 780); k.lineTo(170, 780); k.quadraticCurveTo(270, 660, 320, 566); });   // río
+    [[400, 572, 22], [470, 566, 18], [540, 570, 22], [610, 574, 18]].forEach(function(b){ circ(c, b[0], b[1], b[2]); });   // espuma
+    elip(c, 380, 690, 46, 24); elip(c, 620, 650, 40, 20);
+    pino(c, 110, 236, .6); pino(c, 958, 214, .6);
+    flor(c, 70, 660); flor(c, 920, 670);
+    circ(c, 124, 712, 30); circ(c, 184, 712, 30); circ(c, 154, 688, 34);   // arbusto
+  }
+
+  function pecesito(c, x, y, s, dir){
+    tri(c, [x - dir * 40 * s, y], [x - dir * 78 * s, y - 30 * s], [x - dir * 78 * s, y + 30 * s]);
+    elip(c, x, y, 52 * s, 32 * s); ojo(c, x + dir * 26 * s, y - 6 * s, 8 * s);
+    trazo(c, function(k){ k.moveTo(x - dir * 4 * s, y - 30 * s); k.quadraticCurveTo(x + dir * 10 * s, y, x - dir * 4 * s, y + 30 * s); });
+  }
+  function fondoMar(c){
+    trazo(c, function(k){ k.moveTo(-20, 50); for (var x = -20; x < 1020; x += 70) k.quadraticCurveTo(x + 35, 30, x + 70, 50); });
+    forma(c, function(k){ k.moveTo(-20, 600); k.quadraticCurveTo(250, 560, 500, 590); k.quadraticCurveTo(760, 620, 1020, 580); k.lineTo(1020, 780); k.lineTo(-20, 780); });   // arena
+    elip(c, 110, 604, 120, 64); elip(c, 880, 592, 120, 72);   // rocas
+    alga(c, 340, 640); alga(c, 700, 636); alga(c, 940, 560);
+    redondo(c, 772, 470, 34, 160, 17); redondo(c, 812, 420, 34, 210, 17); redondo(c, 852, 490, 34, 140, 17);   // coral
+    forma(c, function(k){ k.moveTo(410, 556); k.quadraticCurveTo(510, 480, 610, 556); });   // cofre: tapa
+    rect(c, 410, 556, 200, 100); rect(c, 410, 580, 200, 18); circ(c, 510, 612, 16);
+    pecesito(c, 230, 250, 1, 1); pecesito(c, 640, 180, .8, -1); pecesito(c, 470, 330, 1.35, -1); pecesito(c, 200, 420, .7, 1);
+    [-1, 1].forEach(function(l){   // cangrejo
+      trazo(c, function(k){ k.moveTo(180 + l * 40, 690); k.lineTo(180 + l * 70, 662); });
+      circ(c, 180 + l * 82, 650, 22);
+      [0, 1, 2].forEach(function(i){ trazo(c, function(k){ k.moveTo(180 + l * 44, 700 + i * 10); k.lineTo(180 + l * 76, 716 + i * 14); }); });
+      trazo(c, function(k){ k.moveTo(180 + l * 16, 672); k.lineTo(180 + l * 22, 640); }); circ(c, 180 + l * 22, 632, 11); punto(c, 180 + l * 22, 632, 5);
+    });
+    elip(c, 180, 700, 58, 36); sonrisa(c, 180, 708, 16);
+    elip(c, 860, 220, 60, 46);                                                // medusa
+    forma(c, function(k){ k.moveTo(800, 222); k.quadraticCurveTo(860, 248, 920, 222); k.lineTo(920, 236); k.quadraticCurveTo(860, 262, 800, 236); });
+    [820, 850, 880, 910].forEach(function(x){ trazo(c, function(k){ k.moveTo(x - 4, 250); k.quadraticCurveTo(x + 12, 290, x - 4, 330); }); });
+    [[120, 150, 16], [150, 100, 10], [600, 330, 14], [620, 290, 9], [960, 360, 12]].forEach(function(b){ circ(c, b[0], b[1], b[2]); });   // burbujas
+    estrella(c, 640, 700, 34, 15);
+    forma(c, function(k){ k.moveTo(330, 722); k.quadraticCurveTo(312, 676, 356, 660); k.quadraticCurveTo(400, 676, 382, 722); });
+    trazo(c, function(k){ k.moveTo(356, 722); k.lineTo(356, 664); });
+  }
+
   /* ---------- La lista que se ve para elegir ----------
-     ancho: dibujo horizontal · mar: fondo bajo el agua · lago: agua con cielo · espacio: estrellas.
+     paisaje: trae su propia escena · ancho: dibujo horizontal · mar: fondo bajo el agua · lago: agua con cielo · espacio: estrellas.
      Dibujos guardados que no aparecen (para volver a usarlos, agrégalos aquí):
-     tigre, jaguar, buho, zorro, mono, pinguino, koala, raton, oveja, cocodrilo, caracol, pulpo. */
+     gato, perro, conejo, oso, panda, vaca, cerdito, pez, catarina (los más sencillos), tigre, jaguar, buho, zorro, mono,
+     pinguino, koala, raton, oveja, cocodrilo, caracol, pulpo. */
   var LISTA = [
+    { nombre: 'Playa', dibuja: playa, paisaje: true }, { nombre: 'Montañas', dibuja: montanas, paisaje: true },
+    { nombre: 'Granja', dibuja: granja, paisaje: true }, { nombre: 'Ciudad', dibuja: ciudad, paisaje: true },
+    { nombre: 'Campamento', dibuja: campamento, paisaje: true }, { nombre: 'Parque', dibuja: parque, paisaje: true },
+    { nombre: 'Cascada', dibuja: cascada, paisaje: true }, { nombre: 'Bajo el mar', dibuja: fondoMar, paisaje: true },
     { nombre: 'Casa', dibuja: casa }, { nombre: 'Carro', dibuja: carro, ancho: true },
     { nombre: 'Autobús', dibuja: autobus, ancho: true }, { nombre: 'Avión', dibuja: avion, ancho: true },
     { nombre: 'Barco', dibuja: barco, lago: true }, { nombre: 'Tren', dibuja: tren, ancho: true },
     { nombre: 'Cohete', dibuja: cohete, espacio: true }, { nombre: 'Castillo', dibuja: castillo, ancho: true },
     { nombre: 'Helado', dibuja: helado }, { nombre: 'Pastel', dibuja: pastel, ancho: true },
     { nombre: 'Gatiunicornio', dibuja: gatiunicornio }, { nombre: 'Unicornio', dibuja: unicornio, ancho: true },
-    { nombre: 'León', dibuja: leon }, { nombre: 'Gato', dibuja: gato }, { nombre: 'Perro', dibuja: perro },
-    { nombre: 'Conejo', dibuja: conejo }, { nombre: 'Oso', dibuja: oso }, { nombre: 'Panda', dibuja: panda },
-    { nombre: 'Caballo', dibuja: caballo, ancho: true }, { nombre: 'Vaca', dibuja: vaca }, { nombre: 'Cerdito', dibuja: cerdito },
+    { nombre: 'León', dibuja: leon }, { nombre: 'Caballo', dibuja: caballo, ancho: true },
     { nombre: 'T-Rex', dibuja: trex, ancho: true }, { nombre: 'Tricera', dibuja: triceratops, ancho: true },
     { nombre: 'Cuellote', dibuja: cuelloLargo, ancho: true }, { nombre: 'Elefante', dibuja: elefante, ancho: true },
     { nombre: 'Jirafa', dibuja: jirafa, ancho: true }, { nombre: 'Tortuga', dibuja: tortuga, ancho: true },
     { nombre: 'Rana', dibuja: rana, ancho: true }, { nombre: 'Mariposa', dibuja: mariposa },
-    { nombre: 'Catarina', dibuja: catarina }, { nombre: 'Abeja', dibuja: abeja },
-    { nombre: 'Pez', dibuja: pez, mar: true }, { nombre: 'Ballena', dibuja: ballena, mar: true }
+    { nombre: 'Abeja', dibuja: abeja }, { nombre: 'Ballena', dibuja: ballena, mar: true }
   ];
   window.DIBUJOS = {
     W: W, H: H, prep: prep, lista: LISTA,
-    fondo: function(c, it){ if (it.mar) escenaMar(c); else if (it.lago) escenaLago(c); else if (it.espacio) escenaEspacio(c); else escena(c, it.ancho); }
+    fondo: function(c, it){ if (it.paisaje) return; if (it.mar) escenaMar(c); else if (it.lago) escenaLago(c); else if (it.espacio) escenaEspacio(c); else escena(c, it.ancho); }
   };
 })();

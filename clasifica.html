@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>¿Dónde va?</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@700&family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="kit.css">
 <style>
 /* Layout: arriba la charola con las cosas sueltas, abajo los botes. Se arrastra al bote, o se toca la cosa y luego el bote.
@@ -37,11 +37,25 @@
 .op4{aspect-ratio:1;max-height:100%;width:100%;border-radius:26px;background:var(--papel);box-shadow:0 6px 0 rgba(31,42,85,.15);font-size:min(17vh,13vw);line-height:1;display:grid;place-items:center;justify-self:center}
 .op4.bien{background:#dff7e8;box-shadow:0 6px 0 var(--pasto),0 0 0 4px var(--pasto)}
 .op4.apaga{opacity:.35}
+/* Niveles de lectura: las cosas son palabras escritas */
+.it.pal{font-family:"Andika","Baloo 2",sans-serif;font-weight:700;width:auto;height:auto;padding:.12em .4em;font-size:calc(var(--fs,48px)*.36);background:#fff;border-radius:12px;box-shadow:0 3px 0 rgba(31,42,85,.18);line-height:1.15}
+.caja .it.pal{background:#fff7d6}
+.op4.pal{font-family:"Andika","Baloo 2",sans-serif;font-weight:700;font-size:clamp(20px,8vh,40px);aspect-ratio:auto;height:min(100%,30vh);padding:0 .3em}
+.comun{display:grid;grid-template-rows:auto minmax(0,1fr);gap:2.2vh;min-height:0}
+.tres{display:flex;justify-content:center;flex-wrap:wrap;gap:1.4vw}
+.tres span{font-family:"Andika","Baloo 2",sans-serif;font-weight:700;font-size:clamp(22px,8vh,42px);background:var(--papel);border-radius:18px;padding:.1em .6em;box-shadow:0 4px 0 rgba(31,42,85,.14)}
+.grupos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2vw;min-height:0;align-items:center}
+.grupo{font-family:"Andika","Baloo 2",sans-serif;font-weight:700;font-size:clamp(18px,7vh,34px);border-radius:22px;background:#fff7d6;box-shadow:0 5px 0 rgba(31,42,85,.16);padding:.4em .3em;line-height:1.15}
+.grupo.bien{background:#dff7e8;box-shadow:0 5px 0 var(--pasto),0 0 0 4px var(--pasto)}
+.grupo.apaga{opacity:.35}
 @media (orientation:portrait){
   .clasif{grid-template-rows:minmax(0,1fr) minmax(0,1.1fr)}
   .clasif.matriz{grid-template-columns:none;grid-template-rows:minmax(0,.8fr) minmax(0,1.3fr)}
   .cuatro{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));align-items:stretch}
   .op4{font-size:min(12vh,24vw);aspect-ratio:auto;height:100%}
+  .op4.pal{height:100%;font-size:clamp(20px,5vh,40px)}
+  .grupos{grid-template-columns:1fr;gap:1.4vh}
+  .tres span{font-size:clamp(22px,4.4vh,42px)}
   .cab{font-size:clamp(14px,2.3vh,20px);flex-direction:column;gap:2px}
   .matriz .cab{flex-direction:row}
 }
@@ -115,9 +129,16 @@
       ['⚽|la pelota','🏀|el balón','🎾|la pelota de tenis','🎲|el dado','pelotas'],['🌞|el sol','⭐|la estrella','🌙|la luna','🌳|el árbol','cielo'],
       ['🐶|el perro','🐱|el gato','🐰|el conejo','🦁|el león','mascotas']]
   };
-  const TIT = { 1:'¿De qué color?', 2:'¿Qué forma?', 3:'¿Dónde va?', 4:'¿Cuál no va?', 5:'Forma y color' };
-  let nivel = K.lee('dv-nivel', 1), ronda = 0, rondas = [], timers = [], hecho = false, sel = null, quedan = 0, fallos = 0;
-  if (!(nivel >= 1 && nivel <= 5)) nivel = 1;
+  const TIT = { 4:'¿Cuál no va?', 5:'Forma y color', 6:'Lee y acomoda', 7:'¿Qué palabra no va?', 8:'¿Qué tienen en común?' };
+  /* Niveles que se ven (1 a 5) y su modo: 4 ¿cuál no va? · 5 forma y color · 6 palabras a su grupo · 7 qué palabra no va · 8 qué tienen en común.
+     Los modos 1 (color), 2 (forma) y 3 (grupos con dibujos) se quitaron porque ya eran fáciles. */
+  const MODO = { 1:4, 2:5, 3:6, 4:7, 5:8 };
+  const GRUPO = { animales:'Son animales', frutas:'Son frutas', viajar:'Sirven para viajar', ropa:'Son ropa', juguetes:'Son juguetes', vuelan:'Vuelan', nadan:'Nadan', caminan:'Caminan' };
+  const QUE_NO = { vuelan:['nadan','caminan'], nadan:['vuelan','caminan'], caminan:['vuelan','nadan'], animales:['frutas','viajar','ropa','juguetes'],
+    frutas:['animales','viajar','ropa','juguetes'], viajar:['animales','frutas','ropa','juguetes'], ropa:['animales','frutas','viajar','juguetes'], juguetes:['animales','frutas','viajar','ropa'] };
+  let vis = K.lee('dv-nivel', 1), nivel = 4, ronda = 0, rondas = [], timers = [], hecho = false, sel = null, quedan = 0, fallos = 0;
+  if (!(vis >= 1 && vis <= 5)) vis = 1;
+  const palabra = (o) => o.n.replace(/^(el|la|los|las) /, '');
 
   const el = K.el, mezcla = K.mezcla, cap = K.cap;
   function cosa(s){ const p = s.split('|'), art = p[1].split(' ')[0]; return { e:p[0], n:p[1], f:art === 'la' || art === 'las', pl:art === 'los' || art === 'las' }; }
@@ -151,7 +172,7 @@
         for (let k = 0; k < 3; k++) cosas.push({ g:B.g, forma:B.g, tinta:K.pick(TINTAS), chico:Math.random() < .4 }); }
       else if (nivel === 5){ cab.innerHTML = svgMolde(B.forma, COLORES[B.color].hex); nombre = FORMAS[B.forma].nom + ' ' + COLORES[B.color].a[2];
         for (let k = 0; k < 2; k++) cosas.push({ g:B.g, forma:B.forma, color:B.color, tinta:COLORES[B.color].hex, chico:Math.random() < .4 }); }
-      else { const ct = CATS[B.g]; cab.appendChild(el('span', 'ic', ct.ic)); nombre = ct.nom;
+      else { const ct = CATS[B.g]; if (nivel !== 6) cab.appendChild(el('span', 'ic', ct.ic)); nombre = ct.nom;
         mezcla(ct.items.slice()).slice(0, 3).forEach((s) => { const o = cosa(s); o.g = B.g; cosas.push(o); }); }
       cab.appendChild(el('span', null, nivel === 5 ? COLORES[B.color].a[2] : nombre));
       b.dataset.nom = B.g === 'viajar' ? 'cosas para viajar' : nombre.toLowerCase();
@@ -161,6 +182,7 @@
     mezcla(cosas).forEach((o) => {
       const it = el('button', 'it'); it.type = 'button'; it.dataset.g = o.g;
       if (o.forma){ it.innerHTML = svgForma(o.forma, o.tinta); if (o.chico) it.classList.add('chico'); it.setAttribute('aria-label', FORMAS[o.forma].s); }
+      else if (nivel === 6){ it.textContent = palabra(o); it.classList.add('pal'); it.setAttribute('aria-label', o.n); }
       else { it.textContent = o.e; it.setAttribute('aria-label', o.n); }
       it._o = o; arrastrable(it); ch.appendChild(it);
     });
@@ -207,6 +229,7 @@
     if (nivel === 1) instr.decir('Pon cada cosa con su color.');
     else if (nivel === 2) instr.decir('Pon cada figura con su forma. ¡El color no importa!');
     else if (nivel === 5) instr.decir('Fíjate en la forma y en el color.', 'Cada figura va donde coinciden su forma y su color.');
+    else if (nivel === 6) instr.decir(grupos.indexOf('vuelan') >= 0 ? 'Lee cada palabra: ¿vuela, nada o camina?' : 'Lee cada palabra y ponla en su grupo.');
     else if (grupos.indexOf('vuelan') >= 0) instr.decir('¿Vuela, nada o camina? Pon cada uno en su lugar.');
     else instr.decir('Pon cada uno en su grupo.', 'Pon cada uno en su grupo: ' + lista(noms) + '.');
   }
@@ -214,10 +237,10 @@
   const fraseDe = (cat, o, neg) => (neg ? 'no ' : '') + (COLORES[cat] ? verbo(o) + ' ' + adj(cat, o) : (o.pl ? FRASE[cat][1] : FRASE[cat][0]));
   function n4(){
     const R = rondas[ronda], cat = R[4], raro = cosa(R[3]), todos = mezcla(R.slice(0, 4).map(cosa));
-    instr.decir('¿Cuál no va con los demás?');
+    instr.decir(nivel === 7 ? 'Lee las palabras. ¿Cuál no va con las demás?' : '¿Cuál no va con los demás?');
     const cu = el('div', 'cuatro'); zona.appendChild(cu);
     todos.forEach((o) => {
-      const b = el('button', 'op4', o.e); b.type = 'button'; b.setAttribute('aria-label', o.n); cu.appendChild(b);
+      const b = el('button', 'op4' + (nivel === 7 ? ' pal' : ''), nivel === 7 ? palabra(o) : o.e); b.type = 'button'; b.setAttribute('aria-label', o.n); cu.appendChild(b);
       b.addEventListener('click', () => {
         if (hecho) return;
         if (o.e === raro.e){ b.classList.add('bien'); [].forEach.call(cu.children, (x) => { if (x !== b) x.classList.add('apaga'); }); festejo('¡Sí! ' + cap(o.n) + ' ' + fraseDe(cat, o, true) + '.'); }
@@ -228,25 +251,47 @@
     });
   }
 
-  function jugar(){ limpiar(); K.puntos(dots, rondas.length, ronda); $('titulo').textContent = TIT[nivel]; if (nivel === 4) n4(); else nBotes(); }
-  function empezar(n){
-    nivel = n; ronda = 0; K.guarda('dv-nivel', n); niv.marca(n);
-    if (n === 4) rondas = mezcla(RAROS.facil.slice()).slice(0, 4).concat(mezcla(RAROS.color.slice()).slice(0, 3), mezcla(RAROS.dificil.slice()).slice(0, 3));
-    else if (n === 5) rondas = mezcla(RONDAS_L[5].map((r) => [mezcla(r[0].slice()), mezcla(r[1].slice())]));
-    else rondas = RONDAS_L[n].map((r) => mezcla(r.slice()));
+  /* ---- Modo 8: ¿qué tienen en común? Tres palabras y tres grupos escritos ---- */
+  function n8(){
+    const cat = rondas[ronda], cosas = mezcla(CATS[cat].items.slice()).slice(0, 3).map(cosa);
+    const ops = mezcla([cat].concat(mezcla(QUE_NO[cat].slice()).slice(0, 2)));
+    instr.decir('Lee las tres palabras. ¿Qué tienen en común?');
+    const box = el('div', 'comun'), tres = el('div', 'tres'), gr = el('div', 'grupos');
+    cosas.forEach((o) => { const sp = el('span', null, palabra(o)); sp.addEventListener('click', () => K.decir(o.n)); tres.appendChild(sp); });
+    ops.forEach((g) => {
+      const b = el('button', 'grupo', GRUPO[g]); b.type = 'button'; gr.appendChild(b);
+      b.addEventListener('click', () => {
+        if (hecho) return;
+        if (g === cat){ b.classList.add('bien'); [].forEach.call(gr.children, (x) => { if (x !== b) x.classList.add('apaga'); });
+          festejo('¡Sí! ' + cap(lista(cosas.map((o) => o.n))) + ' ' + FRASE[cat][1] + '.'); }
+        else { K.sacude(b); K.decir('No. Lee otra vez las palabras.'); }
+      });
+    });
+    box.appendChild(tres); box.appendChild(gr); zona.appendChild(box);
+  }
+
+  function jugar(){ limpiar(); K.puntos(dots, rondas.length, ronda); $('titulo').textContent = TIT[nivel]; if (nivel === 4 || nivel === 7) n4(); else if (nivel === 8) n8(); else nBotes(); }
+  function empezar(v){
+    vis = v; nivel = MODO[v]; ronda = 0; K.guarda('dv-nivel', v); niv.marca(v);
+    if (nivel === 4) rondas = mezcla(RAROS.facil.slice()).slice(0, 4).concat(mezcla(RAROS.color.slice()).slice(0, 3), mezcla(RAROS.dificil.slice()).slice(0, 3));
+    else if (nivel === 5) rondas = mezcla(RONDAS_L[5].map((r) => [mezcla(r[0].slice()), mezcla(r[1].slice())]));
+    else if (nivel === 6) rondas = [['animales','frutas'],['ropa','juguetes'],['frutas','viajar','ropa'],['vuelan','nadan','caminan'],['animales','juguetes','viajar']].map((r) => mezcla(r.slice()));
+    else if (nivel === 7) rondas = mezcla(RAROS.facil.slice()).slice(0, 5).concat(mezcla(RAROS.dificil.slice()).slice(0, 5));
+    else if (nivel === 8) rondas = mezcla(['animales','frutas','viajar','ropa','juguetes','vuelan','nadan','caminan']);
     jugar();
   }
-  const niv = K.niveles($('niveles'), [1, 2, 3, 4, 5], nivel, empezar);
+  const niv = K.niveles($('niveles'), [{ n:1, txt:'1', aria:'Nivel 1: cuál no va' }, { n:2, txt:'2', aria:'Nivel 2: forma y color' },
+    { n:3, txt:'3', aria:'Nivel 3: lee y acomoda' }, { n:4, txt:'4', aria:'Nivel 4: qué palabra no va' }, { n:5, txt:'5', aria:'Nivel 5: qué tienen en común' }], vis, empezar);
   sig.addEventListener('click', () => {
     if (ronda < rondas.length - 1){ ronda++; jugar(); return; }
-    limpiar(); K.fin({ texto:'Terminaste el nivel ' + nivel + '.', otra:() => empezar(nivel), siguiente: nivel < 5 ? () => empezar(nivel + 1) : null });
+    limpiar(); K.fin({ texto:'Terminaste el nivel ' + vis + '.', otra:() => empezar(vis), siguiente: vis < 5 ? () => empezar(vis + 1) : null });
   });
   addEventListener('resize', () => { clearTimeout(timers.r); timers.r = setTimeout(() => {
     const ch = zona.querySelector('.charola'); if (ch) ajustar(ch, ch.children.length || 1);
     zona.querySelectorAll('.caja').forEach((c) => ajustar(c, nivel === 5 ? 3 : 4, .8));
   }, 120); });
   document.addEventListener('touchmove', (e) => e.preventDefault(), { passive:false });
-  empezar(nivel);
+  empezar(vis);
 }
 </script>
 </body>

@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Hábitats</title>
+<meta name="claude:search" content="Juego de hábitats: memorama de animales y plantas del mismo lugar, leer el nombre de un animal y elegir dónde vive, decir si una frase es verdad y adivinanzas para leer. Escenas de desierto, mar, polo, selva, bosque y más, con voz en español.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@700&family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<style>
+/* Layout: barra, instrucción y zona de juego.
+   Nivel 1 memorama de 10 parejas (animal y planta del mismo lugar) · 2 lee el nombre del animal y elige dónde vive
+   · 3 ¿sí o no? (leer una frase) · 4 adivinanzas para leer. Lugares, animales y plantas en datos-habitats.js. */
+:root{--fondo:#fff3d6;--lee:"Andika","Baloo 2",system-ui,sans-serif}
+.app{grid-template-rows:auto auto minmax(0,1fr)}
+#zona{min-height:0;display:grid}
+.ico{display:block;line-height:1}
+.ico svg{width:1em;height:1em;display:block}
+.nom{font-family:"Andika","Baloo 2",sans-serif;font-weight:700;line-height:1.1;text-align:center}
+
+/* Nivel 1: el animal y tres lugares */
+.n1{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:2vw;min-height:0}
+.animal{display:grid;grid-template-rows:minmax(0,1fr) auto auto;place-items:center;gap:.4vh;padding:1.4vh 1vw;min-height:0;min-width:0}
+.animal .ico{font-size:min(24vh,14vw)}
+.animal .nom{font-size:clamp(17px,5.4vh,30px)}
+.dato{font-weight:700;font-size:clamp(12px,3.2vh,17px);line-height:1.15;text-align:center;color:#2b6b3f;animation:pop .35s}
+.lugares{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2vw;min-height:0}
+.lugar{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:.6vh;padding:1vh .8vw .8vh;border-radius:24px;background:var(--papel);
+  box-shadow:var(--sombra);min-height:0;min-width:0;transition:opacity .3s,transform .12s}
+.lugar:active{transform:translateY(3px)}
+.escena{position:relative;display:block;border-radius:16px;overflow:hidden;min-height:0}
+.escena .e{position:absolute;transform:translate(-50%,-50%);font-size:min(11vh,6.5vw)}
+.lugar .nom{font-size:clamp(14px,4.4vh,24px)}
+.lugar.bien{background:#dff7e8;box-shadow:0 5px 0 var(--pasto),0 0 0 4px var(--pasto);animation:pop .35s}
+.lugar.mal{opacity:.45}
+
+/* Nivel 2: el nombre del animal con sílabas de colores */
+.leer{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vh;padding:1.4vh 1vw;min-height:0;min-width:0}
+.silabas{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;font-family:var(--lee);font-weight:700;font-size:clamp(30px,13vh,76px);line-height:1.1}
+.silabas span{border-radius:12px}
+.silabas .s2{color:#e0524a}
+.silabas .sp{width:.35em}
+.silabas.pausa span{animation:sil .6s ease both}
+.silabas.pausa span:nth-child(2){animation-delay:.6s}
+.silabas.pausa span:nth-child(3){animation-delay:1.2s}
+.silabas.pausa span:nth-child(4){animation-delay:1.8s}
+.silabas.pausa span:nth-child(5){animation-delay:2.4s}
+.silabas.pausa span:nth-child(6){animation-delay:3s}
+.leer .ico{font-size:min(16vh,9vw);animation:pop .4s}
+@keyframes sil{50%{background:#fff3c4;transform:scale(1.12)}}
+/* Texto para leer: cada palabra se escucha al tocarla */
+.lineas{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:.8vh;padding:10px 58px 10px 16px;min-width:0}
+.linea{display:flex;flex-wrap:wrap;gap:0 9px}
+.pal{font-family:var(--lee);font-weight:700;font-size:clamp(22px,8vh,46px);line-height:1.15;padding:0 .04em;border-radius:10px}
+.pal:active{background:#fff3c4}
+.pregunta .pal{color:#4b3aa6}
+.oir{position:absolute;right:8px;top:8px;width:44px;height:44px;border-radius:50%;background:var(--sol);display:grid;place-items:center;box-shadow:0 4px 0 rgba(31,42,85,.2)}
+.oir svg{width:23px;height:23px}
+.correcta{align-self:stretch;display:flex;align-items:center;gap:10px;font-family:var(--lee);font-weight:700;font-size:clamp(18px,6vh,34px);line-height:1.15;
+  padding:.15em .45em;border-radius:14px;background:#dff7e8;box-shadow:0 4px 0 var(--pasto);animation:pop .35s}
+.correcta .ico{font-size:1.5em}
+/* Nivel 3: ¿sí o no? */
+.sinocaja{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;min-height:0}
+.sino{display:flex;gap:4vw}
+.sn{display:flex;align-items:center;gap:.3em;font-weight:800;font-size:clamp(26px,9vh,48px);line-height:1;padding:.25em .8em;border-radius:22px;background:var(--papel);box-shadow:var(--sombra)}
+.sn .ic{font-size:1.1em}
+.sn.si .ic{color:var(--pasto)} .sn.no .ic{color:#e0524a}
+.sn.bien{background:#dff7e8;box-shadow:0 5px 0 var(--pasto),0 0 0 4px var(--pasto)}
+.sn.mal{opacity:.4}
+/* Nivel 4: adivinanza y tres animales */
+.adivina{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:2.4vw;align-items:center;min-height:0}
+.adivina .lineas{max-height:100%}
+.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.6vw;min-height:0;height:100%;max-height:60vh;align-self:center}
+.pieza{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto;place-items:center;gap:.4vh;padding:1.2vh .6vw;border-radius:22px;
+  background:var(--papel);box-shadow:var(--sombra);min-width:0;min-height:0;transition:transform .12s,box-shadow .12s,opacity .3s}
+.pieza .ico{font-size:min(15vh,7vw)}
+.pieza .nom{font-size:clamp(14px,4.4vh,24px)}
+.pieza.lista{background:#dff7e8;box-shadow:0 5px 0 var(--pasto),0 0 0 4px var(--pasto);animation:pop .35s}
+.pieza.mal{opacity:.4}
+
+/* Niveles 3 y 4: memorama; el tamaño de las fichas se calcula según la pantalla */
+.tab{min-height:0;height:100%;display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));grid-template-rows:repeat(var(--rows,3),minmax(0,1fr));gap:min(1.4vh,1.1vw)}
+.ficha{position:relative;border-radius:14px;background:#2f9e5b;box-shadow:0 4px 0 #1f6e3e;display:grid;place-items:center;min-width:0;min-height:0;overflow:hidden;
+  transition:transform .18s,background-color .18s}
+.ficha::before{content:"?";color:#fff;opacity:.6;font-weight:800;font-size:calc(var(--fi,48px) * .8);line-height:1}
+.ficha .cara{display:none}
+.ficha.vista,.ficha.lista{background:var(--papel);box-shadow:0 4px 0 #cfe3c4;transform:rotateY(180deg)}
+.ficha.planta.vista{background:#f1fbe9}
+.ficha.vista::before,.ficha.lista::before{content:none}
+.ficha.vista .cara,.ficha.lista .cara{display:grid;justify-items:center;gap:2px;transform:rotateY(180deg)}
+.ficha .cara .ico{font-size:var(--fi,48px)}
+.ficha .cara .nom{font-size:var(--fn,15px)}
+.ficha.lista{background:#dff7e8;box-shadow:0 4px 0 var(--pasto)}
+
+/* iPad en horizontal: el animal arriba y los lugares abajo */
+@media (max-aspect-ratio:16/10) and (orientation:landscape){
+  .n1{grid-template-columns:none;grid-template-rows:minmax(0,.8fr) minmax(0,1.2fr);gap:1.8vh}
+  .leer{justify-self:center;width:min(100%,80vh)}
+  .leer .ico{font-size:min(12vh,14vw)}
+  .adivina{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+  .escena .e{font-size:min(8vh,7vw)}
+}
+/* En vertical: el animal y los tres lugares en 2×2; las parejas en dos columnas (animales y plantas) */
+@media (orientation:portrait){
+  .n1{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:2.4vw}
+  .lugares{display:contents}
+  .animal .ico{font-size:min(15vh,26vw)}
+  .animal .nom{font-size:clamp(17px,3.2vh,30px)}
+  .dato{font-size:clamp(12px,1.9vh,17px)}
+  .escena .e{font-size:min(7vh,11vw)}
+  .lugar .nom{font-size:clamp(14px,2.6vh,24px)}
+  .silabas{font-size:clamp(30px,11vw,64px)}
+  .leer .ico{font-size:min(10vh,18vw)}
+  .pal{font-size:clamp(20px,4.2vh,40px)}
+  .correcta{font-size:clamp(18px,3.3vh,32px)}
+  .sn{font-size:clamp(26px,5vh,44px)}
+  .adivina{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:2vh;align-items:stretch}
+  .tres{max-height:44vh;gap:3vw;align-self:start}
+  .pieza .ico{font-size:min(9vh,17vw)}
+  .pieza .nom{font-size:clamp(15px,2.4vh,22px)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="barra">
+    <h1 id="titulo">Hábitats</h1>
+    <div class="puntos" id="dots" aria-hidden="true"></div>
+    <div class="niveles" id="niveles"></div>
+  </header>
+  <div class="fila">
+    <button class="instr" id="instr" type="button" aria-label="Escuchar otra vez">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+      <span id="instrT"></span>
+    </button>
+    <button id="sig" class="boton go" type="button" hidden>Siguiente →</button>
+  </div>
+  <main id="zona"></main>
+</div>
+
+<script src="kit.js"></script>
+<script src="datos-habitats.js"></script>
+<script>
+{
+  const K = Kit, $ = K.$, D = window.HABITATS, zona = $('zona'), sig = $('sig'), dots = $('dots');
+  const instr = K.instruccion($('instr'), $('instrT'));
+  const el = K.el, mezcla = K.mezcla, cap = K.cap;
+  const TIT = { 1:'Memorama grande', 2:'Lee y elige el lugar', 3:'¿Sí o no?', 4:'Adivina quién es' };
+  const NIVELES = [1, 2, 3, 4].map((n) => ({ n, txt:String(n), aria:'Nivel ' + n + ': ' + TIT[n] }));
+  const OIR = '<svg viewBox="0 0 24 24" fill="none" stroke="#1f2a55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>';
+  const POS = [[27, 68], [73, 66], [57, 26]];
+  let nivel = K.lee('habitats-nivel', 1), ronda = 0, rondas = [], hecho = false, fallos = 0, primera = 0, timers = [], tabla = null;
+  if (!(nivel >= 1 && nivel <= 4)) nivel = 1;
+
+  const sin = (n) => n.replace(/^(el|la) /, '');
+  const luego = (fn, ms) => timers.push(setTimeout(fn, ms));
+  const lugar = (id) => D.lugares[id];
+  function ico(e, cls){ const s = el('span', 'ico' + (cls ? ' ' + cls : '')); if (e.charAt(0) === '<') s.innerHTML = e; else s.textContent = e; return s; }
+  function escena(id){
+    const L = lugar(id), d = el('span', 'escena');
+    d.style.background = 'linear-gradient(' + L.cielo + ' 0 54%,' + L.suelo + ' 54% 100%)';
+    L.e.forEach((e, i) => { const x = ico(e, 'e'); x.style.left = POS[i][0] + '%'; x.style.top = POS[i][1] + '%'; d.appendChild(x); });
+    return d;
+  }
+  function limpiar(){ timers.forEach(clearTimeout); timers = []; hecho = false; fallos = 0; tabla = null; zona.innerHTML = ''; sig.hidden = true; }
+  function festejo(x){ hecho = true; K.bien(); K.estrellas(x); K.marcaPunto(dots, ronda); K.textoSig(sig, ronda === rondas.length - 1); sig.hidden = false; }
+  const juntos = (a, p) => cap(a.n) + ' y ' + p.n + ' viven en ' + lugar(a.l).n + '.';
+  const separados = (a, p) => cap(a.n) + ' vive en ' + lugar(a.l).n + ', y ' + p.n + ', en ' + lugar(p.l).n + '.';
+
+  /* Ocho animales (dos por lugar como mucho), cada uno con tres lugares; los lugares donde también podría vivir no salen */
+  function planAnimales(){
+    const cuenta = {}, lista = [];
+    mezcla(D.animales.slice()).forEach((a) => {
+      if (lista.length < 8 && (cuenta[a.l] || 0) < 2){ cuenta[a.l] = (cuenta[a.l] || 0) + 1; lista.push(a); }
+    });
+    return lista.map((a) => {
+      const no = [a.l].concat(a.tambien || []);
+      return { a, ops: mezcla([a.l].concat(mezcla(D.lugaresN1.filter((l) => no.indexOf(l) < 0)).slice(0, 2))) };
+    });
+  }
+  function silabas(s){
+    const d = el('div', 'silabas'); let k = 0;
+    s.split(' ').forEach((w, i) => {
+      if (i) d.appendChild(el('span', 'sp', ' '));
+      w.split('-').forEach((x) => d.appendChild(el('span', k++ % 2 ? 's2' : 's1', x)));
+    });
+    return d;
+  }
+  /* Tarjeta con texto para leer; cada palabra se escucha al tocarla y la bocina lee todo */
+  function tarjeta(ls, preg){
+    const c = el('div', 'tarjeta lineas'), todo = preg ? ls.concat([preg]) : ls;
+    todo.forEach((t, i) => {
+      const l = el('div', 'linea' + (preg && i === ls.length ? ' pregunta' : ''));
+      t.split(' ').forEach((w) => { const b = el('button', 'pal', w); b.type = 'button'; b.addEventListener('click', () => K.decir(w.replace(/[.,¿?]/g, ''))); l.appendChild(b); });
+      c.appendChild(l);
+    });
+    const o = el('button', 'oir'); o.type = 'button'; o.innerHTML = OIR; o.setAttribute('aria-label', 'Escuchar');
+    o.addEventListener('click', () => K.decir(todo.join(' '))); c.appendChild(o);
+    return c;
+  }
+  function correcta(t, e){ const d = el('div', 'correcta'); if (e) d.appendChild(ico(e)); d.appendChild(el('span', null, t)); return d; }
+
+  /* Nivel 2: se lee el nombre del animal (sin dibujo) y se elige su lugar; al acertar aparece el dibujo */
+  function nLee(){
+    const R = rondas[ronda], a = R.a, caja = el('div', 'n1'), card = el('div', 'leer tarjeta'), lug = el('div', 'lugares'), p = silabas(a.sil);
+    card.appendChild(p); caja.appendChild(card); caja.appendChild(lug); zona.appendChild(caja);
+    instr.decir('Lee el nombre del animal. ¿Dónde vive?');
+    R.ops.forEach((id) => {
+      const L = lugar(id), b = el('button', 'lugar'); b.type = 'button'; b.setAttribute('aria-label', L.t);
+      b.appendChild(escena(id)); b.appendChild(el('span', 'nom', L.t));
+      b.addEventListener('click', () => {
+        if (hecho || b.classList.contains('mal')) return;
+        if (id === a.l){
+          if (!fallos) primera++;
+          b.classList.add('bien'); card.insertBefore(ico(a.e), p); card.appendChild(el('span', 'dato', a.dato));
+          instr.decir('¡Sí! ' + cap(a.n) + ' vive en ' + L.n + '.', '¡Sí! ' + cap(a.n) + ' vive en ' + L.n + '. ' + a.dato);
+          festejo(b);
+        } else {
+          fallos++; b.classList.add('mal'); K.sacude(b);
+          p.classList.remove('pausa'); void p.offsetWidth; p.classList.add('pausa');
+          K.decir('No vive en ' + L.n + '. Lee otra vez despacio.');
+        }
+      });
+      lug.appendChild(b);
+    });
+  }
+
+  /* Nivel 3: ¿la frase es verdad? La mitad son verdad y la otra mitad no */
+  function planSiNo(){
+    const pat = mezcla([true, true, true, true, false, false, false, false]);
+    return planAnimales().map((R, i) => ({ a:R.a, si:pat[i], l:pat[i] ? R.a.l : R.ops.filter((l) => l !== R.a.l)[0] }));
+  }
+  function nSiNo(){
+    const R = rondas[ronda], a = R.a, L = lugar(R.l), caja = el('div', 'sinocaja'), card = tarjeta([cap(a.n) + ' vive en ' + L.n + '.']), bts = el('div', 'sino');
+    const verdad = cap(a.n) + ' vive en ' + lugar(a.l).n + '.';
+    caja.appendChild(card); caja.appendChild(bts); zona.appendChild(caja);
+    instr.decir('Lee la frase. ¿Es verdad?');
+    [[true, '✓', 'Sí'], [false, '✗', 'No']].forEach((o) => {
+      const b = el('button', 'sn ' + (o[0] ? 'si' : 'no')); b.type = 'button';
+      b.appendChild(el('span', 'ic', o[1])); b.appendChild(el('span', null, o[2]));
+      b.addEventListener('click', () => {
+        if (hecho || b.classList.contains('mal')) return;
+        if (o[0] === R.si){
+          if (!fallos) primera++;
+          b.classList.add('bien'); card.appendChild(correcta(R.si ? '¡Es verdad!' : verdad, a.e));
+          instr.decir(R.si ? '¡Sí! Es verdad.' : '¡Muy bien! No es verdad. ' + verdad, (R.si ? '¡Sí! Es verdad. ' : '¡Muy bien! No es verdad. ') + verdad + ' ' + a.dato);
+          festejo(b);
+        } else {
+          fallos++; b.classList.add('mal'); K.sacude(b);
+          K.decir(R.si ? 'Sí es verdad. Lee otra vez.' : 'Lee otra vez el lugar. ' + cap(a.n) + ' no vive en ' + L.n + '.');
+        }
+      });
+      bts.appendChild(b);
+    });
+  }
+
+  /* Nivel 4: adivinanza para leer (dónde vive y una pista); uno de los otros animales vive en el mismo lugar */
+  function planAdivina(){
+    return mezcla(D.animales.filter((a) => a.pista)).slice(0, 8).map((a) => {
+      const mismo = mezcla(D.animales.filter((x) => x !== a && x.l === a.l)).slice(0, 1);
+      const otros = mezcla(D.animales.filter((x) => x.l !== a.l)).slice(0, 3 - 1 - mismo.length);
+      return { a, ops:mezcla([a].concat(mismo, otros)) };
+    });
+  }
+  function nAdivina(){
+    const R = rondas[ronda], a = R.a, caja = el('div', 'adivina'), card = tarjeta(['Vive en ' + lugar(a.l).n + '.', a.pista], '¿Quién es?'), tres = el('div', 'tres');
+    caja.appendChild(card); caja.appendChild(tres); zona.appendChild(caja);
+    instr.decir('Lee la adivinanza. ¿Quién es?');
+    R.ops.forEach((x) => {
+      const b = el('button', 'pieza'); b.type = 'button'; b.setAttribute('aria-label', sin(x.n));
+      b.appendChild(ico(x.e)); b.appendChild(el('span', 'nom', sin(x.n)));
+      b.addEventListener('click', () => {
+        if (hecho || b.classList.contains('mal')) return;
+        if (x === a){
+          if (!fallos) primera++;
+          b.classList.add('lista'); card.appendChild(correcta('Es ' + a.n + '.', a.e));
+          instr.decir('¡Sí! Es ' + a.n + '.', '¡Sí! Es ' + a.n + '. ' + a.dato); festejo(b);
+        } else {
+          fallos++; b.classList.add('mal'); K.sacude(b);
+          K.decir(x.l !== a.l ? cap(x.n) + ' vive en ' + lugar(x.l).n + '. Lee otra vez.' : 'No es ' + x.n + '. Lee la pista otra vez.');
+        }
+      });
+      tres.appendChild(b);
+    });
+  }
+
+  /* Nivel 1: memorama. Se junta un animal con una planta del mismo lugar */
+  function acomoda(){
+    if (!tabla) return;
+    const r = tabla.getBoundingClientRect(), n = tabla.children.length, W = r.width || innerWidth, H = r.height || innerHeight * .6;
+    let best = null;
+    for (let c = 2; c <= n; c++){
+      const f = Math.ceil(n / c), w = W / c, h = H / f, s = Math.min(w, h * .9);
+      if (!best || s > best.s) best = { c, f, s, w, h };
+    }
+    tabla.style.setProperty('--cols', best.c); tabla.style.setProperty('--rows', best.f);
+    tabla.style.setProperty('--fi', Math.max(22, Math.min(best.w * .5, best.h * .46, 110)) + 'px');
+    tabla.style.setProperty('--fn', Math.max(11, Math.min(best.w * .15, best.h * .13, 22)) + 'px');
+  }
+  function memo(n){
+    const mazo = [];
+    mezcla(D.parejas.slice()).slice(0, n).forEach((p) => {
+      mazo.push({ tipo:'animal', l:p.l, e:p.a.e, n:p.a.n }); mazo.push({ tipo:'planta', l:p.l, e:p.p.e, n:p.p.n });
+    });
+    tabla = el('div', 'tab'); zona.appendChild(tabla);
+    let abiertas = [], hechas = 0, mov = 0, bloqueo = false;
+    K.puntos(dots, n, 0);
+    instr.decir('Busca un animal y una planta que vivan en el mismo lugar.');
+    mezcla(mazo).forEach((c) => {
+      const b = el('button', 'ficha ' + c.tipo), cara = el('span', 'cara');
+      b.type = 'button'; b.setAttribute('aria-label', 'Ficha tapada'); b._d = c;
+      cara.appendChild(ico(c.e)); cara.appendChild(el('span', 'nom', sin(c.n))); b.appendChild(cara);
+      b.addEventListener('click', () => toca(b));
+      tabla.appendChild(b);
+    });
+    acomoda();
+    function toca(b){
+      if (bloqueo || hecho || b.classList.contains('vista') || b.classList.contains('lista')) return;
+      b.classList.add('vista'); b.setAttribute('aria-label', sin(b._d.n)); abiertas.push(b); K.tono(520, .08);
+      if (abiertas.length < 2){ K.decir(sin(b._d.n)); return; }
+      mov++;
+      const x = abiertas[0], y = abiertas[1], a = x._d.tipo === 'animal' ? x : y, p = a === x ? y : x;
+      abiertas = [];
+      if (x._d.tipo !== y._d.tipo && x._d.l === y._d.l){
+        x.classList.add('lista'); y.classList.add('lista'); hechas++; K.marcaPunto(dots, hechas - 1); setTimeout(K.bien, 120);
+        instr.decir('¡Sí! ' + juntos(a._d, p._d));
+        if (hechas === n){
+          hecho = true;
+          luego(() => K.fin({ titulo:'¡Lo lograste! 🎉', texto:'Juntaste las ' + n + ' parejas en ' + mov + ' intentos.', otraTxt:'Jugar otra vez',
+            otra:() => empezar(nivel), siguiente:() => empezar(2), voz:'¡Juntaste todas las parejas!' }), 1700);
+        }
+      } else {
+        bloqueo = true;
+        if (x._d.tipo === y._d.tipo) K.decir(x._d.tipo === 'animal' ? 'Son dos animales. Busca un animal y una planta.' : 'Son dos plantas. Busca un animal y una planta.');
+        else K.decir(separados(a._d, p._d));
+        luego(() => { [x, y].forEach((z) => { z.classList.remove('vista'); z.setAttribute('aria-label', 'Ficha tapada'); }); bloqueo = false; }, 1500);
+      }
+    }
+  }
+
+  function jugar(){
+    limpiar(); $('titulo').textContent = TIT[nivel];
+    if (nivel === 1) memo(10);
+    else { K.puntos(dots, rondas.length, ronda); [nLee, nSiNo, nAdivina][nivel - 2](); }
+  }
+  function empezar(n){
+    nivel = n; ronda = 0; primera = 0; K.guarda('habitats-nivel', n); niv.marca(n); K.cierraFin();
+    rondas = n === 2 ? planAnimales() : n === 3 ? planSiNo() : n === 4 ? planAdivina() : [];
+    jugar();
+  }
+  const niv = K.niveles($('niveles'), NIVELES, nivel, empezar);
+  sig.addEventListener('click', () => {
+    if (ronda < rondas.length - 1){ ronda++; jugar(); return; }
+    limpiar(); instr.muestra('');
+    K.fin({ texto:'Acertaste a la primera en ' + primera + ' de ' + rondas.length + '.', otra:() => empezar(nivel), siguiente: nivel < 4 ? () => empezar(nivel + 1) : null });
+  });
+  addEventListener('resize', () => { clearTimeout(acomoda.t); acomoda.t = setTimeout(acomoda, 120); });
+  empezar(nivel);
+}
+</script>
+</body>
+</html>
