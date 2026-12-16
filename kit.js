@@ -17,8 +17,8 @@
   K.NUM = ['cero','uno','dos','tres','cuatro','cinco','seis','siete','ocho','nueve','diez','once','doce','trece','catorce','quince',
     'dieciséis','diecisiete','dieciocho','diecinueve','veinte','veintiuno','veintidós','veintitrés','veinticuatro','veinticinco',
     'veintiséis','veintisiete','veintiocho','veintinueve','treinta'];
-  K.numero = function(n){ if (n <= 30) return K.NUM[n];
-    var d = ['', '', '', 'treinta', 'cuarenta', 'cincuenta'][Math.floor(n / 10)], u = n % 10;
+  K.numero = function(n){ if (n <= 30) return K.NUM[n]; if (n === 100) return 'cien';
+    var d = ['', '', '', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'][Math.floor(n / 10)], u = n % 10;
     return u ? d + ' y ' + K.NUM[u] : d; };
 
   /* Sonido */

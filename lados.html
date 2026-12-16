@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Derecha e izquierda</title>
+<meta name="claude:search" content="Juego de derecha e izquierda: de qué lado de Daniela está un objeto, Simón dice con el cuerpo, leer instrucciones y tocar la parte del cuerpo, Daniela de frente (su derecha queda del otro lado) y seguir un camino en un mapa leyendo los pasos. Dibujos grandes y voz en español.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@700&family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<style>
+/* Layout: barra, instrucción, un dibujo grande y una fila de botones abajo.
+   Nivel 1 ¿de qué lado está? · 2 Simón dice, con tu cuerpo · 3 lee y toca (Daniela de espaldas: su derecha es tu derecha)
+   · 4 Daniela de frente (su derecha queda frente a tu izquierda) · 5 sigue el camino leyendo los pasos. */
+:root{--fondo:#e7f0ff;--lee:"Andika","Baloo 2",system-ui,sans-serif;--cs:min(10.5vw,13vh)}
+.app{grid-template-rows:auto auto minmax(0,1fr) auto}
+#zona{position:relative;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:.6vh;padding:1vh 1vw;background:var(--papel);border-radius:26px;box-shadow:var(--sombra)}
+#zona svg{width:100%;height:100%;display:block;min-height:0;overflow:visible}
+.nota{text-align:center;font-weight:700;font-size:clamp(13px,3.4vh,18px);opacity:.75}
+.mano,.parte,.objeto{cursor:pointer}
+.aro{opacity:0;fill:none;stroke:var(--pasto);stroke-width:8;transition:opacity .2s}
+.parte .aro{stroke-width:5}
+.bien .aro{opacity:1}
+.mal .aro{opacity:1;stroke:var(--coral)}
+.asi .aro{opacity:1;stroke:#f5b400}
+.no{animation:sacude .35s}
+.etq{font:800 15px "Baloo 2",system-ui,sans-serif;fill:var(--tinta);text-anchor:middle;opacity:0;transition:opacity .2s}
+.bien .etq,.asi .etq{opacity:1}
+#bar{display:flex;align-items:center;justify-content:center;gap:14px;min-height:clamp(50px,12vh,78px)}
+#bar:empty{display:none}
+#bar .boton{font-size:clamp(18px,5vh,26px)}
+.lado{min-width:9.5em}
+/* Niveles 3 a 5: texto para leer a un lado y el dibujo o el mapa al otro */
+#zona.conTexto{grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);grid-template-rows:minmax(0,1fr);gap:2vw;align-items:center}
+.fig{position:relative;min-height:0;min-width:0;height:100%;display:grid}
+.lineas{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:.8vh;padding:10px 56px 10px 16px;min-width:0;background:#f3f6ff;border-radius:22px}
+.linea{display:flex;flex-wrap:wrap;gap:0 9px;border-radius:10px}
+.linea.hecha{opacity:.45}
+.pal{font-family:var(--lee);font-weight:700;font-size:clamp(22px,8vh,44px);line-height:1.15;padding:0 .04em;border-radius:10px}
+.pal:active{background:#fff3c4}
+.pregunta .pal{color:#4b3aa6}
+.oir{position:absolute;right:8px;top:8px;width:44px;height:44px;border-radius:50%;background:var(--sol);display:grid;place-items:center;box-shadow:0 4px 0 rgba(31,42,85,.2)}
+#zona .oir svg{width:23px;height:23px}
+/* Nivel 5: mapa de casillas */
+.mapa{position:relative;align-self:center;justify-self:center;display:grid;grid-template-columns:repeat(5,var(--cs));grid-template-rows:repeat(4,var(--cs));gap:5px}
+.cas{border-radius:12px;background:#f3f6ff;display:grid;place-items:center;font-size:calc(var(--cs)*.56);line-height:1}
+.cas.inicio{box-shadow:inset 0 0 0 3px #9fb6d9;background:#e6eeff}
+.cas.bien{background:#dff7e8;box-shadow:0 0 0 4px var(--pasto)}
+.cas.mal{background:#ffe3e3}
+.yo{position:absolute;left:0;top:0;width:var(--cs);height:var(--cs);display:grid;place-items:end start;pointer-events:none;transition:transform .25s ease}
+.yo span{width:62%;height:62%;border-radius:50%;background:var(--sol);box-shadow:0 0 0 3px var(--tinta);display:grid;place-items:center;font-size:calc(var(--cs)*.4);line-height:1}
+#bar.flechas{flex-wrap:wrap;gap:8px 10px}
+.flecha{flex:none;border-radius:16px;background:var(--papel);box-shadow:0 5px 0 rgba(31,42,85,.18);font-family:var(--lee);font-weight:700;font-size:clamp(17px,4.8vh,24px);padding:.18em .55em;line-height:1.1}
+.flecha b{font-family:"Baloo 2",system-ui,sans-serif;font-size:1.2em}
+@media (orientation:portrait){
+  .nota{font-size:clamp(13px,2vh,18px)} #bar .boton{font-size:clamp(18px,2.8vh,26px)} .lado{min-width:7.5em}
+  #zona.conTexto{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:1.4vh}
+  .pal{font-size:clamp(20px,4vh,38px)}
+  :root{--cs:min(16.5vw,10vh)}
+  .flecha{font-size:clamp(17px,2.6vh,24px)}
+}
+/* En horizontal el dibujo usa toda la altura y la nota va en la esquina */
+@media (orientation:landscape){ #zona{grid-template-rows:minmax(0,1fr)} .nota{position:absolute;left:2vw;bottom:2vh;width:22vw;text-align:left;line-height:1.2}
+  .conTexto .nota{left:auto;right:0;bottom:0;width:34%;text-align:right}
+  .conTexto .pal{font-size:clamp(18px,6.4vh,44px)} }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="barra">
+    <h1 id="titulo">Derecha e izquierda</h1>
+    <div class="puntos" id="dots" aria-hidden="true"></div>
+    <div class="niveles" id="niveles"></div>
+  </header>
+  <div class="fila">
+    <button class="instr" id="instr" type="button" aria-label="Escuchar otra vez">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/><path d="M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+      <span id="instrT"></span>
+    </button>
+  </div>
+  <main id="zona"></main>
+  <div id="bar"></div>
+</div>
+
+<script src="kit.js"></script>
+<script>
+{
+  const K = Kit, $ = K.$, el = K.el, mezcla = K.mezcla, pick = K.pick, cap = K.cap;
+  const zona = $('zona'), bar = $('bar'), dots = $('dots');
+  const instr = K.instruccion($('instr'), $('instrT'));
+  const NS = 'http://www.w3.org/2000/svg';
+  const PIEL = '#eab38a', PIEL2 = '#d39a6e', PELO = '#3a2418', ROPA = '#ff6b8b', ROPA2 = '#e0486c', ZAPATO = '#7b4fd6', LIGA = '#ffd23f';
+  const TIT = { 1:'¿De qué lado está?', 2:'Simón dice', 3:'Lee y toca', 4:'Daniela de frente', 5:'Sigue el camino' };
+  const NIVELES = [1, 2, 3, 4, 5].map((n) => ({ n, txt:String(n), aria:'Nivel ' + n + ': ' + TIT[n] }));
+  const OIR = '<svg viewBox="0 0 24 24" fill="none" stroke="#1f2a55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>';
+  let nivel = K.lee('lados-nivel', 1), ronda = 0, rondas = [], hecho = false, fallos = 0, primera = 0, timers = [];
+  if (!(nivel >= 1 && nivel <= 5)) nivel = 1;
+  const luego = (fn, ms) => timers.push(setTimeout(fn, ms));
+
+  /* ---------- Dibujos ---------- */
+  /* Daniela de espaldas: su lado izquierdo queda a tu izquierda */
+  const PARTES = { 'colita-izq':[36, 54, 17], 'colita-der':[164, 54, 17], 'oreja-izq':[57, 80, 13], 'oreja-der':[143, 80, 13],
+    'mano-izq':[44, 200, 20], 'mano-der':[156, 200, 20], 'pie-izq':[79, 272, 18], 'pie-der':[121, 272, 18] };
+  const NINA = '<ellipse cx="100" cy="287" rx="64" ry="8" fill="rgba(31,42,85,.12)"/>' +
+    '<g stroke="' + PIEL + '" stroke-width="15" stroke-linecap="round"><path d="M82 214 L80 262"/><path d="M118 214 L120 262"/></g>' +
+    '<g stroke="#fff" stroke-width="16" stroke-linecap="round"><path d="M80 254 L80 264"/><path d="M120 254 L120 264"/></g>' +
+    '<ellipse cx="79" cy="272" rx="15" ry="9" fill="' + ZAPATO + '"/><ellipse cx="121" cy="272" rx="15" ry="9" fill="' + ZAPATO + '"/>' +
+    '<g stroke="' + PIEL + '" stroke-width="13" stroke-linecap="round"><path d="M70 130 L46 193"/><path d="M130 130 L154 193"/></g>' +
+    '<circle cx="44" cy="200" r="10.5" fill="' + PIEL + '"/><circle cx="156" cy="200" r="10.5" fill="' + PIEL + '"/>' +
+    '<path d="M72 118 Q100 108 128 118 L148 218 Q100 230 52 218 Z" fill="' + ROPA + '"/>' +
+    '<g stroke="' + ROPA2 + '" stroke-width="19" stroke-linecap="round"><path d="M74 122 L64 150"/><path d="M126 122 L136 150"/></g>' +
+    '<path d="M100 176 L82 166 Q78 176 82 186 Z M100 176 L118 166 Q122 176 118 186 Z" fill="' + ROPA2 + '"/><circle cx="100" cy="176" r="5" fill="#c2365a"/>' +
+    '<rect x="91" y="98" width="18" height="22" rx="7" fill="' + PIEL2 + '"/>' +
+    '<ellipse cx="59" cy="78" rx="9" ry="13" fill="' + PIEL + '"/><ellipse cx="141" cy="78" rx="9" ry="13" fill="' + PIEL + '"/>' +
+    '<ellipse cx="38" cy="54" rx="12" ry="24" fill="' + PELO + '" transform="rotate(38 38 54)"/><ellipse cx="162" cy="54" rx="12" ry="24" fill="' + PELO + '" transform="rotate(-38 162 54)"/>' +
+    '<circle cx="100" cy="64" r="41" fill="' + PELO + '"/><path d="M100 25 L100 98" stroke="#2a190f" stroke-width="3"/>' +
+    '<circle cx="60" cy="40" r="7" fill="' + LIGA + '"/><circle cx="140" cy="40" r="7" fill="' + LIGA + '"/>';
+  /* Daniela de frente: te está mirando, así que su lado derecho queda a tu izquierda */
+  const PARTES_F = {}; Object.keys(PARTES).forEach((k) => { PARTES_F[k.slice(0, -3) + (k.slice(-3) === 'izq' ? 'der' : 'izq')] = PARTES[k]; });
+  const NINA_F = NINA.slice(0, NINA.indexOf('<path d="M100 176')) +
+    '<path d="M84 119 Q100 134 116 119 L112 116 Q100 126 88 116 Z" fill="#fff"/><g fill="#fff"><circle cx="100" cy="146" r="3.6"/><circle cx="100" cy="162" r="3.6"/><circle cx="100" cy="178" r="3.6"/></g>' +
+    '<rect x="91" y="96" width="18" height="24" rx="7" fill="' + PIEL2 + '"/>' +
+    '<ellipse cx="59" cy="78" rx="9" ry="13" fill="' + PIEL + '"/><ellipse cx="141" cy="78" rx="9" ry="13" fill="' + PIEL + '"/>' +
+    '<ellipse cx="38" cy="54" rx="12" ry="24" fill="' + PELO + '" transform="rotate(38 38 54)"/><ellipse cx="162" cy="54" rx="12" ry="24" fill="' + PELO + '" transform="rotate(-38 162 54)"/>' +
+    '<circle cx="100" cy="67" r="37" fill="' + PIEL + '"/>' +
+    '<path d="M61 66 Q57 22 100 22 Q143 22 139 66 Q134 45 117 40 Q104 51 86 42 Q67 46 61 66 Z" fill="' + PELO + '"/>' +
+    '<g fill="#2a190f"><ellipse cx="86" cy="70" rx="4.2" ry="5.4"/><ellipse cx="114" cy="70" rx="4.2" ry="5.4"/></g>' +
+    '<g fill="#fff"><circle cx="87.4" cy="68.2" r="1.4"/><circle cx="115.4" cy="68.2" r="1.4"/></g>' +
+    '<g fill="#ff8fa3" opacity=".55"><circle cx="76" cy="83" r="6"/><circle cx="124" cy="83" r="6"/></g>' +
+    '<path d="M89 85 Q100 95 111 85" stroke="#a3442f" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+    '<circle cx="60" cy="40" r="7" fill="' + LIGA + '"/><circle cx="140" cy="40" r="7" fill="' + LIGA + '"/>';
+  /* Listón en la muñeca derecha de Daniela de frente (queda a tu izquierda) */
+  const LISTON = '<g transform="translate(50 184) rotate(21)"><rect x="-10" y="-4.5" width="20" height="9" rx="4.5" fill="#e8263e"/>' +
+    '<path d="M0 0 L-11 -9 Q-15 0 -11 9 Z M0 0 L11 -9 Q15 0 11 9 Z" fill="#ff4d6d"/><circle r="3.6" fill="#c81d3a"/></g>';
+  function partes(mapa){
+    return Object.keys(mapa).map((k) => { const p = mapa[k];
+      return '<g class="parte" data-p="' + k + '"><circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (p[2] + 4) + '" fill="rgba(0,0,0,0)"/>' +
+        '<circle class="aro" cx="' + p[0] + '" cy="' + p[1] + '" r="' + (p[2] + 3) + '"/></g>'; }).join('');
+  }
+  function nina(extra, vb, frente, liston){
+    return '<svg viewBox="' + (vb || '8 18 184 280') + '" preserveAspectRatio="xMidYMid meet" aria-hidden="true">' + (frente ? NINA_F : NINA) +
+      (liston ? LISTON : '') + partes(frente ? PARTES_F : PARTES) + (extra || '') + '</svg>';
+  }
+
+  /* ---------- Palabras ---------- */
+  const PARTE = { mano:['mano', 1], pie:['pie', 0], oreja:['oreja', 1], colita:['colita', 1] };
+  const ladoDe = (k) => k.slice(-3);
+  const queDe = (k) => k.slice(0, -4);
+  const palabraLado = (lado, fem) => lado === 'izq' ? (fem ? 'izquierda' : 'izquierdo') : (fem ? 'derecha' : 'derecho');
+  const nombre = (k, quien) => { const p = PARTE[queDe(k)]; return quien + ' ' + p[0] + ' ' + palabraLado(ladoDe(k), p[1]); };
+  const ese = (k) => PARTE[queDe(k)][1] ? 'Esa es' : 'Ese es';
+  const OBJ = [['🐱', 'el gato'], ['🐶', 'el perro'], ['⚽', 'la pelota'], ['🎈', 'el globo'], ['🌳', 'el árbol'], ['🌸', 'la flor'],
+    ['🧸', 'el osito'], ['🚲', 'la bici'], ['🏠', 'la casa'], ['🐰', 'el conejo'], ['🦋', 'la mariposa'], ['🍎', 'la manzana']];
+  const SIMON = [['Levanta tu mano derecha.', 'mano-der'], ['Levanta tu mano izquierda.', 'mano-izq'], ['Toca tu oreja derecha.', 'oreja-der'],
+    ['Toca tu oreja izquierda.', 'oreja-izq'], ['Levanta tu pie derecho.', 'pie-der'], ['Levanta tu pie izquierdo.', 'pie-izq'],
+    ['Saluda con tu mano izquierda.', 'mano-izq'], ['Brinca con tu pie derecho.', 'pie-der'], ['Mueve tu pie izquierdo.', 'pie-izq']];
+
+  /* ---------- Rondas ---------- */
+  const COLS = 5, FILAS = 4;
+  const objetos = () => mezcla(OBJ.slice()).slice(0, 2);
+  function doble(mapa){
+    const ks = mezcla(Object.keys(mapa)), a = ks[0];
+    return { tipo:'doble', k:a, k2:ks.find((x) => queDe(x) !== queDe(a)) };
+  }
+  function plan(){
+    if (nivel === 1) return [0, 1, 2, 3, 4, 5, 6, 7].map((k) => ({ tipo: k % 2 ? 'toca' : 'lado', lado: pick(['izq', 'der']), obj: objetos() }));
+    if (nivel === 2) return mezcla(SIMON.slice()).slice(0, 8);
+    if (nivel === 3){
+      const ks = mezcla(Object.keys(PARTES)), obj = () => ({ tipo:'obj', lado:pick(['izq', 'der']), obj:objetos() });
+      return [{ tipo:'parte', k:ks[0] }, { tipo:'parte', k:ks[1] }, obj(), { tipo:'parte', k:ks[2] }, { tipo:'parte', k:ks[3] }, obj(), doble(PARTES), doble(PARTES)];
+    }
+    if (nivel === 4){ const ks = mezcla(Object.keys(PARTES_F)); return [0, 1, 2, 3, 4, 5].map((i) => ({ tipo:'parte', k:ks[i] })).concat([doble(PARTES_F), doble(PARTES_F)]); }
+    return planCamino();
+  }
+  /* Nivel 5: un camino de 2 o 3 pasos que no se sale del mapa; en la última casilla hay algo que encontrar */
+  function planCamino(){
+    const lista = [];
+    for (let r = 0; r < 6; r++){
+      const tipos = r < 2 ? mezcla(['h', 'v']) : r < 4 ? ['h', 'v', 'h'] : ['v', 'h', 'v'];
+      let R = null;
+      for (let t = 0; t < 500 && !R; t++){
+        const ini = [K.rnd(0, COLS - 1), K.rnd(0, FILAS - 1)], pasos = []; let x = ini[0], y = ini[1], ok = true;
+        for (const d of tipos){
+          const n = K.rnd(1, d === 'h' ? 3 : 2) * (Math.random() < .5 ? 1 : -1);
+          if (d === 'h') x += n; else y += n;
+          if (x < 0 || x >= COLS || y < 0 || y >= FILAS){ ok = false; break; }
+          pasos.push([d, n]);
+        }
+        if (ok && (x !== ini[0] || y !== ini[1])) R = { ini, fin:[x, y], pasos };
+      }
+      const libres = [];
+      for (let yy = 0; yy < FILAS; yy++) for (let xx = 0; xx < COLS; xx++){
+        if ((xx !== R.ini[0] || yy !== R.ini[1]) && (xx !== R.fin[0] || yy !== R.fin[1])) libres.push([xx, yy]);
+      }
+      const objs = mezcla(OBJ.slice()); R.meta = objs[0];
+      R.otros = mezcla(libres).slice(0, 6).map((c, i) => ({ c, o:objs[i + 1] }));
+      lista.push(R);
+    }
+    return lista;
+  }
+  function limpiar(){ timers.forEach(clearTimeout); timers = []; hecho = false; fallos = 0; zona.innerHTML = ''; zona.className = ''; bar.innerHTML = ''; bar.className = ''; }
+  function pon(svg, nota){ zona.innerHTML = svg; if (nota) zona.appendChild(el('p', 'nota', nota)); return zona.querySelector('svg'); }
+  function sigBoton(){
+    const b = el('button', 'boton go'); b.type = 'button'; K.textoSig(b, ronda === rondas.length - 1);
+    b.addEventListener('click', siguiente); bar.innerHTML = ''; bar.appendChild(b);
+  }
+  function festejo(x){ hecho = true; if (!fallos) primera++; K.bien(); K.estrellas(x); K.marcaPunto(dots, ronda); sigBoton(); }
+  function marcaMal(g){ g.classList.add('mal'); K.sacude(g); setTimeout(() => g.classList.remove('mal'), 900); fallos++; }
+
+  /* Nivel 1: ¿de qué lado de Daniela está? */
+  function objeto(o, lado, i){
+    const x = lado === 'izq' ? -46 : 246;
+    return '<g class="objeto" data-lado="' + lado + '" data-i="' + i + '"><circle cx="' + x + '" cy="214" r="52" fill="rgba(0,0,0,0)"/>' +
+      '<circle class="aro" cx="' + x + '" cy="214" r="48"/><text x="' + x + '" y="240" font-size="74" text-anchor="middle">' + o[0] + '</text>' +
+      '<text class="etq" x="' + x + '" y="290">' + (lado === 'izq' ? 'izquierda' : 'derecha') + '</text></g>';
+  }
+  function nDonde(){
+    const R = rondas[ronda], VB = '-100 18 400 280';
+    if (R.tipo === 'lado'){
+      const o = R.obj[0], svg = pon(nina(objeto(o, R.lado, 0), VB), 'Daniela está de espaldas: su derecha es tu derecha.');
+      instr.decir('¿De qué lado de Daniela está ' + o[1] + '?');
+      [['izq', '← Izquierda'], ['der', 'Derecha →']].forEach((d) => {
+        const b = el('button', 'boton lado', d[1]); b.type = 'button';
+        b.addEventListener('click', () => {
+          if (hecho) return;
+          if (d[0] === R.lado){ svg.querySelector('.objeto').classList.add('bien'); instr.decir('¡Sí! ' + cap(o[1]) + ' está a su ' + palabraLado(d[0], 1) + '.'); festejo(b); }
+          else { fallos++; K.sacude(b); K.decir('Fíjate bien: ¿está del lado de su mano derecha o de su mano izquierda?'); }
+        });
+        bar.appendChild(b);
+      });
+    } else {
+      const otro = R.lado === 'izq' ? 'der' : 'izq';
+      const svg = pon(nina(objeto(R.obj[0], R.lado, 0) + objeto(R.obj[1], otro, 1), VB), 'Daniela está de espaldas: su derecha es tu derecha.');
+      instr.decir('Toca lo que está a la ' + palabraLado(R.lado, 1) + ' de Daniela.');
+      svg.querySelectorAll('.objeto').forEach((g) => g.addEventListener('click', () => {
+        if (hecho) return;
+        const o = R.obj[+g.dataset.i];
+        if (g.dataset.lado === R.lado){ g.classList.add('bien'); instr.decir('¡Sí! ' + cap(o[1]) + ' está a su ' + palabraLado(R.lado, 1) + '.'); festejo(g); }
+        else { marcaMal(g); K.decir(cap(o[1]) + ' está a su ' + palabraLado(g.dataset.lado, 1) + '. Busca la otra.'); }
+      }));
+    }
+  }
+  /* Nivel 2: Simón dice, con tu cuerpo. Al tocar ¡Listo! se ve en Daniela cuál era. */
+  function nSimon(){
+    const S = rondas[ronda], svg = pon(nina(), 'Hazlo con tu cuerpo y luego toca ¡Listo!');
+    instr.decir('Simón dice: ' + S[0].charAt(0).toLowerCase() + S[0].slice(1));
+    const b = el('button', 'boton verde', '¡Listo!'); b.type = 'button';
+    b.addEventListener('click', () => {
+      const g = svg.querySelector('[data-p="' + S[1] + '"]'); g.classList.add('asi');
+      zona.querySelector('.nota').textContent = 'Así: ' + nombre(S[1], 'tu') + '.';
+      instr.decir('¿Lo hiciste así? Es ' + nombre(S[1], 'tu') + '.');
+      K.marcaPunto(dots, ronda); hecho = true; K.bien(); sigBoton();
+    });
+    bar.appendChild(b);
+  }
+
+  /* Texto para leer: cada palabra se escucha al tocarla y la bocina lee todo */
+  function tarjeta(ls, preg){
+    const c = el('div', 'lineas'), todo = preg ? ls.concat([preg]) : ls;
+    todo.forEach((t, i) => {
+      const l = el('div', 'linea' + (preg && i === ls.length ? ' pregunta' : ''));
+      t.split(' ').forEach((w) => { const b = el('button', 'pal', w); b.type = 'button'; b.addEventListener('click', () => K.decir(w.replace(/[.,¿?]/g, ''))); l.appendChild(b); });
+      c.appendChild(l);
+    });
+    const o = el('button', 'oir'); o.type = 'button'; o.innerHTML = OIR; o.setAttribute('aria-label', 'Escuchar');
+    o.addEventListener('click', () => K.decir(todo.join(' '))); c.appendChild(o);
+    return c;
+  }
+  function ponTexto(card, svg, nota){
+    zona.innerHTML = ''; zona.className = 'conTexto'; zona.appendChild(card);
+    const fig = el('div', 'fig'); fig.innerHTML = svg; if (nota) fig.appendChild(el('p', 'nota', nota)); zona.appendChild(fig);
+    return fig.querySelector('svg');
+  }
+  /* Niveles 3 y 4: leer la instrucción y tocar. En el 4 Daniela está de frente; las primeras rondas tiene listón en su mano derecha. */
+  function nToca(){
+    const R = rondas[ronda], frente = nivel === 4, liston = frente && ronda < 4;
+    const nota = !frente ? 'Daniela está de espaldas: su derecha es tu derecha.' : liston ? 'Daniela te está mirando. El listón está en su mano derecha.'
+      : 'Daniela te está mirando: su derecha queda enfrente de tu izquierda.';
+    const empieza = frente && ronda === 0 ? 'Ahora Daniela te está mirando. Lee y haz lo que dice.' : 'Lee y haz lo que dice.';
+    if (R.tipo === 'obj'){
+      const otro = R.lado === 'izq' ? 'der' : 'izq', card = tarjeta(['Toca lo que está a su ' + palabraLado(R.lado, 1) + '.']);
+      const svg = ponTexto(card, nina(objeto(R.obj[0], R.lado, 0) + objeto(R.obj[1], otro, 1), '-100 18 400 280'), nota);
+      instr.decir(empieza);
+      svg.querySelectorAll('.objeto').forEach((g) => g.addEventListener('click', () => {
+        if (hecho) return;
+        const o = R.obj[+g.dataset.i];
+        if (g.dataset.lado === R.lado){ g.classList.add('bien'); instr.decir('¡Sí! ' + cap(o[1]) + ' está a su ' + palabraLado(R.lado, 1) + '.'); festejo(g); }
+        else { marcaMal(g); K.decir(cap(o[1]) + ' está a su ' + palabraLado(g.dataset.lado, 1) + '. Lee otra vez.'); }
+      }));
+      return;
+    }
+    const pasos = R.tipo === 'doble' ? [R.k, R.k2] : [R.k];
+    const card = tarjeta(R.tipo === 'doble' ? ['Toca ' + nombre(R.k, 'su') + '.', 'Luego toca ' + nombre(R.k2, 'su') + '.'] : ['Toca ' + nombre(R.k, 'su') + '.']);
+    const svg = ponTexto(card, nina('', null, frente, liston), nota);
+    instr.decir(empieza);
+    let paso = 0;
+    svg.querySelectorAll('.parte').forEach((g) => g.addEventListener('click', () => {
+      if (hecho || g.classList.contains('bien')) return;
+      const p = g.dataset.p, k = pasos[paso];
+      if (p === k){
+        g.classList.add('bien'); card.querySelectorAll('.linea')[paso].classList.add('hecha'); paso++;
+        if (paso === pasos.length){ instr.decir('¡Sí! ' + (pasos.length > 1 ? '¡Hiciste las dos cosas!' : ese(p) + ' ' + nombre(p, 'su') + '.')); festejo(g); }
+        else { K.tono(660, .1); K.decir('¡Bien! Ahora lee lo que sigue.'); }
+      } else {
+        marcaMal(g);
+        K.decir(ese(p) + ' ' + nombre(p, 'su') + '.' + (frente && queDe(p) === queDe(k) ? ' Recuerda que te está mirando.' : ' Lee otra vez.'));
+      }
+    }));
+  }
+  /* Nivel 5: leer los pasos y mover a Daniela por el mapa con las flechas; al final, ¡Llegué! */
+  const PASO = (n) => n === 1 ? 'un paso' : K.NUM[n] + ' pasos';
+  const frasePaso = (p) => p[0] === 'h' ? 'Camina ' + PASO(Math.abs(p[1])) + ' a la ' + (p[1] > 0 ? 'derecha' : 'izquierda') + '.' : (p[1] < 0 ? 'Sube ' : 'Baja ') + PASO(Math.abs(p[1])) + '.';
+  function nCamino(){
+    const R = rondas[ronda], card = tarjeta(R.pasos.map(frasePaso), '¿Qué encuentras?');
+    zona.className = 'conTexto'; zona.appendChild(card);
+    const fig = el('div', 'fig'), mapa = el('div', 'mapa'), celdas = []; fig.appendChild(mapa); zona.appendChild(fig);
+    for (let k = 0; k < COLS * FILAS; k++){ const c = el('div', 'cas'); mapa.appendChild(c); celdas.push(c); }
+    const cel = (x, y) => celdas[y * COLS + x];
+    cel(R.ini[0], R.ini[1]).classList.add('inicio');
+    cel(R.fin[0], R.fin[1]).textContent = R.meta[0];
+    R.otros.forEach((o) => { cel(o.c[0], o.c[1]).textContent = o.o[0]; });
+    const yo = el('div', 'yo'); yo.appendChild(el('span', null, '👧')); mapa.appendChild(yo);
+    let x = R.ini[0], y = R.ini[1];
+    R.coloca = () => { const c = cel(x, y); yo.style.transform = 'translate(' + c.offsetLeft + 'px,' + c.offsetTop + 'px)'; };
+    R.coloca();
+    instr.decir('Lee los pasos y mueve a Daniela con las flechas.', 'Lee los pasos y mueve a Daniela con las flechas. Cuando llegues, toca Llegué.');
+    bar.className = 'flechas';
+    [['<b>←</b> izquierda', -1, 0, 'Izquierda'], ['<b>↑</b> sube', 0, -1, 'Sube'], ['<b>↓</b> baja', 0, 1, 'Baja'], ['derecha <b>→</b>', 1, 0, 'Derecha']].forEach((f) => {
+      const b = el('button', 'flecha'); b.type = 'button'; b.innerHTML = f[0]; b.setAttribute('aria-label', f[3]);
+      b.addEventListener('click', () => {
+        if (hecho) return;
+        const nx = x + f[1], ny = y + f[2];
+        if (nx < 0 || nx >= COLS || ny < 0 || ny >= FILAS){ K.sacude(b); return; }
+        x = nx; y = ny; R.coloca(); K.tono(520, .06);
+      });
+      bar.appendChild(b);
+    });
+    const vuelve = el('button', 'boton', '↺'); vuelve.type = 'button'; vuelve.setAttribute('aria-label', 'Volver al inicio');
+    vuelve.addEventListener('click', () => { if (hecho) return; x = R.ini[0]; y = R.ini[1]; R.coloca(); });
+    const llegue = el('button', 'boton verde', '¡Llegué!'); llegue.type = 'button';
+    llegue.addEventListener('click', () => {
+      if (hecho) return;
+      const c = cel(x, y);
+      if (x === R.fin[0] && y === R.fin[1]){ c.classList.add('bien'); instr.decir('¡Sí! Encontraste ' + R.meta[1] + '.'); festejo(c); }
+      else {
+        fallos++; c.classList.add('mal'); K.sacude(c); K.decir('Ahí no es. Volvemos al inicio. Lee los pasos otra vez.');
+        luego(() => { c.classList.remove('mal'); x = R.ini[0]; y = R.ini[1]; R.coloca(); }, 1200);
+      }
+    });
+    bar.appendChild(vuelve); bar.appendChild(llegue);
+  }
+
+  function jugar(){
+    limpiar(); K.puntos(dots, rondas.length, ronda); $('titulo').textContent = TIT[nivel];
+    [nDonde, nSimon, nToca, nToca, nCamino][nivel - 1]();
+  }
+  function siguiente(){
+    if (ronda < rondas.length - 1){ ronda++; jugar(); return; }
+    limpiar(); instr.muestra('');
+    K.fin({ texto: nivel === 2 ? '¡Jugaste Simón dice!' : 'Terminaste el nivel ' + nivel + '. Acertaste a la primera en ' + primera + ' de ' + rondas.length + '.',
+      otra:() => empezar(nivel), siguiente: nivel < 5 ? () => empezar(nivel + 1) : null });
+  }
+  function empezar(n){ nivel = n; ronda = 0; primera = 0; K.guarda('lados-nivel', n); niv.marca(n); K.cierraFin(); rondas = plan(); jugar(); }
+  const niv = K.niveles($('niveles'), NIVELES, nivel, empezar);
+  addEventListener('resize', () => { const R = rondas[ronda]; if (R && R.coloca) setTimeout(R.coloca, 60); });
+  empezar(nivel);
+}
+</script>
+</body>
+</html>

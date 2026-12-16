@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="kit.css">
 <style>
 /* Layout: barra (idioma, avance y nivel), instrucción y zona de juego.
-   Nivel 1 palabra → dibujo · 2 frase → dibujo · 3 dibujo → frase · 4 arma la frase.
+   Nivel 1 arma la frase · 2 arma la palabra (sílabas; en inglés, letras) · 3 ¿sí o no? · 4 lee dos frases y responde.
    El texto para leer usa Andika, letra hecha para quien empieza a leer (a y g como en la escuela). */
 :root{--fondo:#e6f6ee;--lee:"Andika","Baloo 2",system-ui,sans-serif;--tl:clamp(34px,13vh,74px);--tf:clamp(21px,7.4vh,40px)}
 .app{grid-template-rows:auto auto minmax(0,1fr)}
@@ -39,7 +39,33 @@
 .fichas{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 .ficha{font-family:var(--lee);font-weight:700;font-size:var(--tf);line-height:1.2;padding:.12em .55em;border-radius:14px;background:var(--sol);box-shadow:0 5px 0 rgba(31,42,85,.2)}
 .ficha.usada{visibility:hidden}
+.ranuras.pegadas{gap:4px}
+.ranura.corta{min-width:1.7em}
+.sino{display:grid;grid-template-columns:1fr 1fr;gap:2vw}
+.sn{display:flex;align-items:center;justify-content:center;gap:.3em;text-align:center}
+.sn .ic{font-size:1.1em;line-height:1}
+.sn.si .ic{color:var(--pasto)} .sn.no .ic{color:#e0524a}
+.texto.correcta{background:#dff7e8}
+.n3 .frases .texto .pal{font-size:calc(var(--tl)*.6)}
+.n3 .frases{gap:1.2vh}
+.n3 .frases .texto{padding:2px 12px}
+.n3 .sn{padding:.15em .5em}
+.armar .texto .pal{font-size:calc(var(--tl)*.5)}
+.armar .texto{padding:2px 12px}
+.resp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:2.4vw;min-height:0}
+.lee{display:flex;flex-direction:column;justify-content:center;gap:1.4vh;min-height:0}
+.lineas{flex-direction:column;align-items:flex-start;position:relative;padding:8px 54px 8px 14px}
+.linea{display:flex;flex-wrap:wrap;gap:2px 8px}
+.lineas .pal{font-size:calc(var(--tl)*.5)}
+.lineas .oir{position:absolute;right:8px;top:50%;transform:translateY(-50%)}
+.pregunta{background:#efe9ff}
+.pregunta .pal{color:#4b3aa6}
+.resp .ops{min-height:0}
 @media (orientation:portrait){
+  .resp{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:1.4vh}
+  .resp .ops{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none}
+  .lineas .pal{font-size:calc(var(--tl)*.6)}
+  .resp .ops .op{align-self:center;aspect-ratio:1/1.15}
   :root{--tl:clamp(32px,6.6vh,62px);--tf:clamp(20px,3.5vh,34px)}
   .ops{grid-template-columns:1fr;grid-template-rows:repeat(3,minmax(0,1fr));gap:1.4vh}
   .n3,.n4{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) auto;gap:1.6vh}
@@ -75,7 +101,7 @@
 {
   const K = Kit, D = window.LECTURA, zona = K.$('zona'), sig = K.$('sig'), dots = K.$('dots');
   const instr = K.instruccion(K.$('instr'), K.$('instrT'));
-  const RONDAS = 8, NIVELES = [{n:1, txt:'1', aria:'Nivel 1: palabras'}, {n:2, txt:'2', aria:'Nivel 2: frases'}, {n:3, txt:'3', aria:'Nivel 3: qué dice el dibujo'}, {n:4, txt:'4', aria:'Nivel 4: armar la frase'}];
+  const RONDAS = 8, NIVELES = [{n:1, txt:'1', aria:'Nivel 1: armar la frase'}, {n:2, txt:'2', aria:'Nivel 2: armar la palabra'}, {n:3, txt:'3', aria:'Nivel 3: sí o no'}, {n:4, txt:'4', aria:'Nivel 4: lee y responde'}];
   let nivel = K.lee('lectura-nivel', 1), idioma = K.lee('lectura-idioma', 'es'), ronda = 0, rondas = [], hecho = false;
   if (!(nivel >= 1 && nivel <= 4)) nivel = 1;
   if (idioma !== 'en') idioma = 'es';
@@ -92,8 +118,10 @@
   function distintas(a, n){ return K.mezcla(D.acciones.filter((x) => x.id !== a.id)).slice(0, n); }
   function armaRondas(){
     let acc = K.mezcla(D.acciones.slice());
-    if (nivel === 4){ const con = acc.filter((a) => a.esObj), sin = acc.filter((a) => !a.esObj); acc = K.mezcla(con.slice(0, 5).concat(sin.slice(0, 3))); }
-    rondas = acc.slice(0, RONDAS).map((a) => ({ a, q: Math.random() < .5 ? 'ella' : 'el' }));
+    if (nivel === 1){ const con = acc.filter((a) => a.esObj), sin = acc.filter((a) => !a.esObj); acc = K.mezcla(con.slice(0, 5).concat(sin.slice(0, 3))); }
+    const si = K.mezcla([true, true, true, true, false, false, false, false]), tipo = K.mezcla(['que', 'que', 'que', 'que', 'quien', 'quien', 'quien', 'quien']);
+    rondas = acc.slice(0, RONDAS).map((a, k) => ({ a, q: Math.random() < .5 ? 'ella' : 'el', si:si[k], cambio: Math.random() < .5 ? 'quien' : 'que',
+      tipo:tipo[k], b: acc[(k + RONDAS) % acc.length], primero: Math.random() < .5 }));
   }
   function festejo(){
     hecho = true; K.bien(); K.estrellas(zona); K.marcaPunto(dots, ronda);
@@ -125,39 +153,6 @@
   }
   function bravo(){ if (idioma === 'en') K.decir('Great job!', 'en-US', null, true); else K.decir('¡Muy bien!', 'es-MX', null, true); }
 
-  function n1(){
-    const { a, q } = rondas[ronda];
-    instr.decir(ingles('Lee la palabra y toca su dibujo.'));
-    const box = K.el('div', 'n12'); box.appendChild(texto(verbo(a)));
-    box.appendChild(dibujos(K.mezcla([{ a, q, ok:true }].concat(distintas(a, 2).map((b) => ({ a:b, q })))), (o, b, c) => {
-      if (o.ok) acierto(b, c, verbo(a)); else { K.sacude(b); K.decir(verbo(o.a), lang()); }
-    }));
-    zona.appendChild(box);
-  }
-  function n2(){
-    const { a, q } = rondas[ronda], f = frase(a, q);
-    instr.decir(ingles('Lee la frase y toca su dibujo.'));
-    const box = K.el('div', 'n12 frase'); box.appendChild(texto(f));
-    box.appendChild(dibujos(K.mezcla([{ a, q, ok:true }, { a, q:otro(q) }, { a:distintas(a, 1)[0], q }]), (o, b, c) => {
-      if (o.ok) acierto(b, c, f); else { K.sacude(b); K.decir(frase(o.a, o.q), lang()); }
-    }));
-    zona.appendChild(box);
-  }
-  function n3(){
-    const { a, q } = rondas[ronda];
-    instr.decir(idioma === 'en' ? 'Mira el dibujo y toca la frase en inglés que lo dice.' : 'Mira el dibujo y toca la frase que lo dice.');
-    const box = K.el('div', 'n3'), dib = K.el('div', 'dibujo tarjeta'), fr = K.el('div', 'frases');
-    dib.innerHTML = Persona.svg(a.id, q);
-    K.mezcla([{ t:frase(a, q), ok:true }, { t:frase(a, otro(q)) }, { t:frase(distintas(a, 1)[0], q) }]).forEach((o) => {
-      const b = K.el('button', 'frase', o.t); b.type = 'button';
-      b.addEventListener('click', () => {
-        if (hecho) return; K.decir(o.t, lang());
-        if (o.ok){ b.classList.add('bien'); bravo(); festejo(); } else K.sacude(b);
-      });
-      fr.appendChild(b);
-    });
-    box.appendChild(dib); box.appendChild(fr); zona.appendChild(box);
-  }
   function n4(){
     const { a, q } = rondas[ronda], f = frase(a, q, true), palabras = f.replace(/\.$/, '').split(' ');
     instr.decir(ingles('Arma la frase: toca las palabras en orden.'));
@@ -180,9 +175,97 @@
     ar.appendChild(ran); ar.appendChild(fi); box.appendChild(dib); box.appendChild(ar); zona.appendChild(box);
   }
 
+
+  /* Nivel 2: arma la palabra. En español con sus sílabas, en inglés con sus letras */
+  function nPalabra(){
+    const { a, q } = rondas[ronda], en = idioma === 'en', partes = en ? a.en.split('') : a.sil.split('-');
+    instr.decir(en ? 'Arma la palabra en inglés: toca las letras en orden.' : 'Arma la palabra: toca las sílabas en orden.');
+    const box = K.el('div', 'n4'), dib = K.el('div', 'dibujo tarjeta'), ar = K.el('div', 'armar'), ran = K.el('div', 'ranuras pegadas'), fi = K.el('div', 'fichas');
+    dib.innerHTML = Persona.svg(a.id, q);
+    partes.forEach(() => ran.appendChild(K.el('span', 'ranura corta')));
+    let malas = [];
+    if (en) malas = K.mezcla('abcdefghiklmnoprstuwy'.split('').filter((c) => partes.indexOf(c) < 0)).slice(0, partes.length <= 3 ? 3 : 2);
+    else {
+      D.acciones.forEach((x) => { if (x.id !== a.id) x.sil.split('-').forEach((sy) => { if (partes.indexOf(sy) < 0 && malas.indexOf(sy) < 0) malas.push(sy); }); });
+      malas = K.mezcla(malas).slice(0, 3);
+    }
+    let k = 0;
+    K.mezcla(partes.concat(malas)).forEach((w) => {
+      const b = K.el('button', 'ficha', w); b.type = 'button';
+      b.addEventListener('click', () => {
+        if (hecho || b.classList.contains('usada')) return;
+        if (w === partes[k]){
+          const s = ran.children[k]; s.textContent = w; s.classList.add('llena');
+          b.classList.add('usada'); K.decir(w, lang()); K.tono(520 + k * 60, .1); k++;
+          if (k === partes.length) setTimeout(() => {
+            ar.appendChild(texto(frase(a, q))); K.decir(verbo(a) + '. ' + frase(a, q), lang()); bravo(); festejo();
+          }, 450);
+        } else K.sacude(b);
+      });
+      fi.appendChild(b);
+    });
+    ar.appendChild(ran); ar.appendChild(fi); box.appendChild(dib); box.appendChild(ar); zona.appendChild(box);
+  }
+
+  /* Nivel 3: ¿sí o no? La frase dice (o no) lo que pasa en el dibujo: cambia quién o qué hace */
+  function nSiNo(){
+    const R = rondas[ronda], { a, q } = R, en = idioma === 'en';
+    const mostrada = R.si ? frase(a, q, Math.random() < .5) : R.cambio === 'quien' ? frase(a, otro(q), Math.random() < .5) : frase(distintas(a, 1)[0], q);
+    instr.decir(en ? 'Lee la frase en inglés. ¿Dice lo que pasa en el dibujo?' : 'Lee la frase. ¿Dice lo que pasa en el dibujo?');
+    const box = K.el('div', 'n3'), dib = K.el('div', 'dibujo tarjeta'), der = K.el('div', 'frases'), bot = K.el('div', 'sino');
+    dib.innerHTML = Persona.svg(a.id, q);
+    der.appendChild(texto(mostrada));
+    [['si', en ? 'Yes' : 'Sí', '✓'], ['no', 'No', '✗']].forEach(([v, t, ic]) => {
+      const b = K.el('button', 'frase sn ' + v); b.type = 'button';
+      b.appendChild(K.el('span', 'ic', ic)); b.appendChild(document.createTextNode(t));
+      b.addEventListener('click', () => {
+        if (hecho) return;
+        if ((v === 'si') === R.si){
+          b.classList.add('bien');
+          if (!R.si){ const c = texto(frase(a, q)); c.classList.add('correcta'); der.insertBefore(c, bot); K.decir('No. ' + frase(a, q), lang()); }
+          else K.decir(mostrada, lang());
+          bravo(); festejo();
+        } else K.sacude(b);
+      });
+      bot.appendChild(b);
+    });
+    der.appendChild(bot); box.appendChild(dib); box.appendChild(der); zona.appendChild(box);
+  }
+
+  /* Nivel 4: dos frases y una pregunta: ¿qué puede hacer ella? o ¿quién puede nadar? */
+  function lineas(ts){
+    const c = K.el('div', 'texto tarjeta lineas');
+    ts.forEach((t) => {
+      const l = K.el('div', 'linea');
+      t.split(' ').forEach((w) => { const b = K.el('button', 'pal', w); b.type = 'button'; b.addEventListener('click', () => K.decir(w.replace(/[.?¿]/g, ''), lang())); l.appendChild(b); });
+      c.appendChild(l);
+    });
+    const o = K.el('button', 'oir'); o.type = 'button'; o.innerHTML = OIR; o.setAttribute('aria-label', 'Escuchar');
+    o.addEventListener('click', () => K.decir(ts.join(' '), lang())); c.appendChild(o);
+    return c;
+  }
+  function nResponde(){
+    const R = rondas[ronda], { a, q } = R, b = R.b.id === a.id ? distintas(a, 1)[0] : R.b, en = idioma === 'en';
+    const t1 = frase(a, q, true), t2 = frase(b, otro(q), true), ts = R.primero ? [t1, t2] : [t2, t1];
+    const quien = (x) => en ? (x === 'ella' ? 'she' : 'he') : (x === 'ella' ? 'ella' : 'él');
+    const preg = R.tipo === 'que' ? (en ? 'What can ' + quien(q) + ' do?' : '¿Qué puede hacer ' + quien(q) + '?')
+      : (en ? 'Who can ' + a.en + '?' : '¿Quién puede ' + a.es + '?');
+    let c = distintas(a, 2).find((x) => x.id !== b.id);
+    const ops = R.tipo === 'que' ? [{ a, q, ok:true }, { a:b, q }, { a:c, q }] : [{ a, q, ok:true }, { a, q:otro(q) }, { a:b, q:otro(q) }];
+    instr.decir(en ? 'Lee en inglés y responde la pregunta.' : 'Lee y responde la pregunta.');
+    const box = K.el('div', 'resp'), izq = K.el('div', 'lee');
+    izq.appendChild(lineas(ts));
+    const pr = lineas([preg]); pr.classList.add('pregunta'); izq.appendChild(pr);
+    box.appendChild(izq);
+    box.appendChild(dibujos(K.mezcla(ops), (o, bt, cc) => {
+      if (o.ok) acierto(bt, cc, frase(a, q, true)); else { K.sacude(bt); K.decir(frase(o.a, o.q), lang()); }
+    }));
+    zona.appendChild(box);
+  }
+
   function jugar(){
     hecho = false; zona.innerHTML = ''; sig.hidden = true; K.puntos(dots, RONDAS, ronda);
-    [n1, n2, n3, n4][nivel - 1]();
+    [n4, nPalabra, nSiNo, nResponde][nivel - 1]();
   }
   function empezar(n){ nivel = n; ronda = 0; K.guarda('lectura-nivel', n); niv.marca(n); armaRondas(); jugar(); }
   const niv = K.niveles(K.$('niveles'), NIVELES, nivel, empezar);

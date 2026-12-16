@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Juegos de Daniela</title>
+<meta name="claude:search" content="Menú de juegos educativos para niños pequeños: tarjetas de colores abren lectura, números, cuentos, memorama, sombras, hábitats, repartir, derecha e izquierda, un león de peluche que juega y salta obstáculos y una galería de dibujos que cobran vida. Se toca una tarjeta y el juego ocupa la pantalla, con un riel para cambiar o volver. Es como una app infantil de actividades.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <style>
-/* Layout: menú de diez tarjetas (en horizontal 5x2; en vertical 3x4 con ¡A leer! a lo ancho). Al elegir una,
+/* Layout: menú de quince tarjetas (en horizontal 6x3; en vertical 3x6; ¡A leer! ocupa dos casillas y Mis dibujos tres). Al elegir una,
    la actividad ocupa la pantalla y queda un riel angosto (izquierda en horizontal, arriba en vertical) para cambiar o volver.
    Cada juego es su propio archivo; ACTS (abajo) dice cuál abre cada tarjeta. Estructura completa en LEEME.md. */
 :root{
@@ -28,18 +29,23 @@ button:focus-visible{outline:3px solid var(--tinta);outline-offset:2px}
 
 /* ---------- Menú ---------- */
 #menu{height:100%;display:flex;flex-direction:column;gap:2.5vh;padding:3vh max(16px,3vw) 4vh}
+#menu header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 #menu h1{font-weight:800;font-size:clamp(22px,7vh,40px);line-height:1.1}
+.papa{flex:none;display:inline-flex;align-items:center;gap:5px;margin-top:4px;border:2px solid rgba(31,42,85,.22);border-radius:999px;
+  padding:3px 12px;background:rgba(255,255,255,.55);font-weight:800;font-size:clamp(13px,2.8vh,16px);line-height:1.3}
 #menu h1 span{color:var(--coral)}
 #menu p{font-weight:600;font-size:clamp(14px,3.6vh,19px);opacity:.75}
-.cards{flex:1;min-height:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:max(10px,1.4vw)}
+.cards{flex:1;min-height:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));gap:max(10px,1.4vw)}
 .card{
-  border-radius:24px;padding:1.4vh 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6vh;
-  text-align:center;min-height:0;box-shadow:0 6px 0 rgba(31,42,85,.18);transition:transform .12s, box-shadow .12s;
+  position:relative;border-radius:24px;padding:1.4vh 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.6vh;
+  text-align:center;min-height:0;overflow:hidden;box-shadow:0 6px 0 rgba(31,42,85,.18);transition:transform .12s, box-shadow .12s;
 }
 .card:active{transform:translateY(4px);box-shadow:0 2px 0 rgba(31,42,85,.18)}
-.card .ico{font-size:clamp(30px,11vh,80px);line-height:1}
+.card .ico{font-size:clamp(28px,9vh,72px);line-height:1}
 .card .nom{font-weight:800;font-size:clamp(14px,4vh,24px);line-height:1.1}
-.card .sub{font-weight:600;font-size:clamp(11px,2.7vh,16px);line-height:1.2;opacity:.85}
+.card .sub{font-weight:600;font-size:clamp(11px,2.7vh,16px);line-height:1.2;opacity:.85;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.card .nuevo{position:absolute;top:7px;right:8px;background:var(--coral);color:#fff;border-radius:999px;padding:0 8px;font-weight:800;font-size:clamp(10px,2.2vh,13px);line-height:1.5}
+.c-lectura{grid-column:span 2}
 .c-lectura{background:#12a89d;color:#fff}
 .c-numeros{background:var(--coral);color:#fff}
 .c-camino{background:#2d6cdf;color:#fff}
@@ -50,6 +56,16 @@ button:focus-visible{outline:3px solid var(--tinta);outline-offset:2px}
 .c-cuento{background:var(--hoja);color:#17382b}
 .c-memorama{background:#7b4fd6;color:#fff}
 .c-sombras{background:#2b2745;color:#fff}
+.c-habitats{background:#e9c46a}
+.c-reparte{background:#ff8fab}
+.c-lados{background:linear-gradient(90deg,#ffd6e0 0 50%,#cfe3ff 50% 100%)}
+.c-leon{background:linear-gradient(160deg,#ffd35c,#f08a24);color:#4f2a0b}
+.c-galeria{grid-column:span 3;flex-direction:row;gap:max(12px,2vw);color:#4a3015;
+  background:#e3bf8c radial-gradient(rgba(110,70,25,.17) 1.2px,transparent 1.7px) 0 0/14px 14px}
+.c-galeria .ico img{border-radius:4px;border:.07em solid #fff;box-shadow:0 3px 8px rgba(70,40,10,.3);transform:rotate(-5deg);font-size:1.6em}
+.c-galeria .txt{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:.4vh;min-width:0}
+.ico img{width:1em;height:1em;display:block;border-radius:50%}
+#rail button img{width:30px;height:30px;border-radius:50%;display:block}
 .ico svg{width:1em;height:1em;display:block}
 
 /* ---------- Actividad ---------- */
@@ -69,16 +85,23 @@ body.playing #play{display:grid}
 #rail button:focus-visible{outline-color:#fff}
 #frame{width:100%;height:100%;border:0;display:block;background:var(--cielo)}
 
+@media (orientation:landscape) and (max-height:500px){ .card .sub{display:none} }
 @media (orientation:portrait){
-  .cards{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr))}
-  .c-lectura{grid-column:span 3}
-  .card .ico{font-size:clamp(30px,6.5vh,80px)}
-  .card .nom{font-size:clamp(15px,2.5vh,26px)}
-  .card .sub{font-size:clamp(11px,1.6vh,16px)}
+  .cards{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(6,minmax(0,1fr))}
+  .card{padding:1vh 8px;gap:.4vh}
+  .card .ico{font-size:clamp(26px,4.4vh,60px)}
+  .card .nom{font-size:clamp(15px,2.3vh,26px)}
+  .card .sub{font-size:clamp(10px,1.4vh,15px)}
+  .card .nuevo{top:5px;right:5px;padding:0 6px}
   #menu h1{font-size:clamp(22px,4.4vh,40px)} #menu p{font-size:clamp(14px,2.2vh,19px)}
   #play{grid-template-columns:1fr;grid-template-rows:var(--rail) 1fr}
   #rail{flex-direction:row;padding:0 8px}
   #rail #home{margin:0 6px 0 0}
+}
+/* Teléfono en vertical: tarjetas angostas, sin subtítulo (menos ¡A leer! y Mis dibujos, que van a lo ancho) */
+@media (orientation:portrait) and (max-width:600px){
+  .card .sub{display:none} .c-lectura .sub,.c-galeria .sub{display:-webkit-box}
+  .card .nom{font-size:clamp(14px,2.1vh,22px)}
 }
 @media (prefers-reduced-motion:reduce){.card{transition:none}}
 </style>
@@ -100,59 +123,90 @@ if ('serviceWorker' in navigator) {
 
 <main id="menu">
   <header>
-    <h1>Juegos de <span>Daniela</span></h1>
-    <p>Toca el que quieras jugar</p>
+    <div>
+      <h1>Juegos de <span>Daniela</span></h1>
+      <p>Toca el que quieras jugar</p>
+    </div>
   </header>
   <div class="cards">
     <button class="card c-lectura" data-act="lectura" type="button">
       <span class="ico" aria-hidden="true">📚</span>
       <span class="nom">¡A leer!</span>
-      <span class="sub">Frases con dibujos en español e inglés · 4 niveles</span>
+      <span class="sub">Lee frases en español e inglés · 4 niveles</span>
+    </button>
+    <button class="card c-leon" data-act="leon" type="button">
+      <span class="nuevo">¡Nuevo!</span>
+      <span class="ico" aria-hidden="true"><img src="leon/icono.webp" alt=""></span>
+      <span class="nom">Mi león</span>
+      <span class="sub">Juega con él, salta y atrapa sílabas</span>
     </button>
     <button class="card c-numeros" data-act="numeros" type="button">
       <span class="ico" aria-hidden="true">🔢</span>
       <span class="nom">Cuenta y Compara</span>
-      <span class="sub">Contar, comparar y sumar · 5 niveles</span>
+      <span class="sub">Sumar, leer números y problemas · 5 niveles</span>
     </button>
     <button class="card c-camino" data-act="camino" type="button">
       <span class="ico" aria-hidden="true">🎲</span>
       <span class="nom">Camino de Números</span>
-      <span class="sub">Tira el dado y avanza · hasta 50</span>
+      <span class="sub">Dos dados, casillas para leer y hasta el 100</span>
     </button>
     <button class="card c-clasifica" data-act="clasifica" type="button">
       <span class="ico" aria-hidden="true">🧺</span>
       <span class="nom">¿Dónde va?</span>
-      <span class="sub">Agrupa por color, forma y tipo · 5 niveles</span>
+      <span class="sub">Agrupa y lee palabras · 5 niveles</span>
     </button>
     <button class="card c-animalitos" data-act="animalitos" type="button">
       <span class="ico" aria-hidden="true">🎨</span>
       <span class="nom">Para pintar</span>
-      <span class="sub">Casas, autos y animales · por número</span>
+      <span class="sub">Paisajes, casas y animales · por número</span>
     </button>
     <button class="card c-letras" data-act="letras" type="button">
       <span class="ico" aria-hidden="true">🔤</span>
       <span class="nom">Letras Perdidas</span>
-      <span class="sub">Completa la palabra · 5 niveles</span>
+      <span class="sub">Letras, sílabas y frases · 5 niveles</span>
     </button>
     <button class="card c-trazos" data-act="trazos" type="button">
       <span class="ico" aria-hidden="true">✏️</span>
       <span class="nom">Trazos Cursivos</span>
-      <span class="sub">Letras, palabras y frases</span>
+      <span class="sub">Frases, sin guía y dictado · 4 niveles</span>
     </button>
     <button class="card c-cuento" data-act="cuento" type="button">
       <span class="ico" aria-hidden="true">📖</span>
       <span class="nom">Cuentos</span>
-      <span class="sub">Nueve cuentos · Lee tú y preguntas</span>
+      <span class="sub">13 cuentos y 4 en inglés · ¿Por qué pasó?</span>
     </button>
     <button class="card c-memorama" data-act="memorama" type="button">
       <span class="ico" aria-hidden="true">🧩</span>
       <span class="nom">Memorama</span>
-      <span class="sub">Hasta 24 pares · dibujos o palabras</span>
+      <span class="sub">Pares, sílabas, mayúsculas y opuestos · 5 niveles</span>
     </button>
     <button class="card c-sombras" data-act="sombras" type="button">
       <span class="ico" aria-hidden="true"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#ffe9bd"/><path d="M64 82 Q88 82 84 60" stroke="#1d1b2c" stroke-width="7" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="68" rx="19" ry="20" fill="#1d1b2c"/><circle cx="50" cy="38" r="15" fill="#1d1b2c"/><path d="M37 33 L34 15 L48 26Z M63 33 L66 15 L52 26Z" fill="#1d1b2c"/><ellipse cx="42" cy="87" rx="8" ry="4" fill="#1d1b2c"/><ellipse cx="58" cy="87" rx="8" ry="4" fill="#1d1b2c"/></svg></span>
       <span class="nom">Sombras</span>
-      <span class="sub">¿De quién es la sombra? · 4 niveles</span>
+      <span class="sub">Lee y busca la sombra · 4 niveles</span>
+    </button>
+    <button class="card c-habitats" data-act="habitats" type="button">
+      <span class="nuevo">¡Nuevo!</span>
+      <span class="ico" aria-hidden="true">🐪</span>
+      <span class="nom">Hábitats</span>
+      <span class="sub">Memorama, lee y adivina · 4 niveles</span>
+    </button>
+    <button class="card c-reparte" data-act="reparte" type="button">
+      <span class="nuevo">¡Nuevo!</span>
+      <span class="ico" aria-hidden="true">🍓</span>
+      <span class="nom">Reparte</span>
+      <span class="sub">Reparte y lee problemas · 4 niveles</span>
+    </button>
+    <button class="card c-lados" data-act="lados" type="button">
+      <span class="nuevo">¡Nuevo!</span>
+      <span class="ico" aria-hidden="true">👐</span>
+      <span class="nom">Derecha e izquierda</span>
+      <span class="sub">Lee, toca y sigue el camino · 5 niveles</span>
+    </button>
+    <button class="card c-galeria" data-act="galeria" type="button">
+      <span class="nuevo">¡Nuevo!</span>
+      <span class="ico" aria-hidden="true"><img src="galeria/portada.webp" alt=""></span>
+      <span class="txt"><span class="nom">Mis dibujos</span><span class="sub">Tus dibujos cobran vida</span></span>
     </button>
   </div>
 </main>
@@ -163,6 +217,7 @@ if ('serviceWorker' in navigator) {
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg>
     </button>
     <button data-act="lectura" type="button" aria-label="¡A leer!">📚</button>
+    <button data-act="leon" type="button" aria-label="Mi león"><img src="leon/icono.webp" alt=""></button>
     <button data-act="numeros" type="button" aria-label="Cuenta y Compara">🔢</button>
     <button data-act="camino" type="button" aria-label="Camino de Números">🎲</button>
     <button data-act="clasifica" type="button" aria-label="¿Dónde va?">🧺</button>
@@ -172,15 +227,21 @@ if ('serviceWorker' in navigator) {
     <button data-act="cuento" type="button" aria-label="Cuentos">📖</button>
     <button data-act="memorama" type="button" aria-label="Memorama">🧩</button>
     <button data-act="sombras" type="button" aria-label="Sombras"><svg style="width:26px;height:26px" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#ffe9bd"/><path d="M64 82 Q88 82 84 60" stroke="#1d1b2c" stroke-width="7" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="68" rx="19" ry="20" fill="#1d1b2c"/><circle cx="50" cy="38" r="15" fill="#1d1b2c"/><path d="M37 33 L34 15 L48 26Z M63 33 L66 15 L52 26Z" fill="#1d1b2c"/><ellipse cx="42" cy="87" rx="8" ry="4" fill="#1d1b2c"/><ellipse cx="58" cy="87" rx="8" ry="4" fill="#1d1b2c"/></svg></button>
+    <button data-act="habitats" type="button" aria-label="Hábitats">🐪</button>
+    <button data-act="reparte" type="button" aria-label="Reparte">🍓</button>
+    <button data-act="lados" type="button" aria-label="Derecha e izquierda">👐</button>
+    <button data-act="galeria" type="button" aria-label="Mis dibujos"><img src="galeria/portada.webp" alt=""></button>
   </nav>
   <iframe id="frame" title="Actividad"></iframe>
 </div>
 
 <script>
 (function(){
-  var ACTS = {lectura:'lectura.html', numeros:'numeros.html', camino:'camino.html', clasifica:'clasifica.html',
+  var ACTS = {lectura:'lectura.html', leon:'leon.html', numeros:'numeros.html', camino:'camino.html', clasifica:'clasifica.html',
     animalitos:'animalitos.html', letras:'letras.html', trazos:'trazos.html', cuento:'cuento.html', memorama:'memorama.html',
-    sombras:'sombras.html'};
+    sombras:'sombras.html', habitats:'habitats.html', reparte:'reparte.html', lados:'lados.html', galeria:'galeria.html'};
+  /* La sección de papá no se guarda en la dirección: al recargar vuelve al menú y pide otra vez el candado */
+  var SIN_HASH = {papa:true};
   var frame = document.getElementById('frame');
   var current = null, timer = null;
 
@@ -193,7 +254,10 @@ if ('serviceWorker' in navigator) {
     frame.src = ACTS[act];
     // Si la actividad no avisa que cargó dentro del marco, se abre a pantalla completa.
     timer = setTimeout(function(){ if(current === act) location.href = ACTS[act]; }, 7000);
-    try{ if(location.hash !== '#'+act) location.hash = act; }catch(e){}
+    try{
+      if(SIN_HASH[act]){ if(location.hash) history.replaceState(null,'',location.pathname+location.search); }
+      else if(location.hash !== '#'+act) location.hash = act;
+    }catch(e){}
   }
   function home(){
     current = null; clearTimeout(timer);
@@ -208,6 +272,7 @@ if ('serviceWorker' in navigator) {
       clearTimeout(timer);
       try{ e.source.postMessage('hub-ack','*'); }catch(_){}
     } else if(e.data === 'hub-home'){ home(); }
+    else if(typeof e.data === 'string' && e.data.indexOf('hub-open:') === 0 && e.source === frame.contentWindow){ open(e.data.slice(9)); }
   });
 
   document.querySelectorAll('[data-act]').forEach(function(b){
@@ -217,7 +282,7 @@ if ('serviceWorker' in navigator) {
 
   function fromHash(){
     var h = (location.hash||'').slice(1);
-    if(ACTS[h]) open(h); else if(current) home();
+    if(ACTS[h] && !SIN_HASH[h]) open(h); else if(current) home();
   }
   window.addEventListener('hashchange', fromHash);
   fromHash();

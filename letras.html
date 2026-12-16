@@ -49,7 +49,7 @@ header{display:flex;align-items:center;gap:12px}
 }
 .lv.on{background:var(--tinta);color:#fff}
 .lv:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
-:root.l2,:root.l3,:root.l4,:root.l5{--tile:min(13.5vh,6.3vw)}
+:root{--tile:min(13.5vh,6.3vw)}
 main{display:grid;grid-template-columns:minmax(0,34fr) minmax(0,66fr);gap:3vw;min-height:0}
 #pic{
   border:0;background:var(--papel);border-radius:28px;font-family:inherit;color:inherit;
@@ -78,6 +78,14 @@ main{display:grid;grid-template-columns:minmax(0,34fr) minmax(0,66fr);gap:3vw;mi
 #word.done .slot:nth-child(3n){animation-delay:.16s}
 
 #pool{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;min-height:var(--tile)}
+/* Sílabas: casillas y fichas más anchas, con letra un poco más chica */
+.slot.sil{width:auto;min-width:calc(var(--slot)*1.45);padding:0 .16em;font-size:calc(var(--slot)*.62)}
+.tile.sil{width:auto;min-width:calc(var(--tile)*1.35);padding:0 .22em;font-size:calc(var(--tile)*.58)}
+/* Frase: las palabras van como texto y el hueco es una caja; las fichas son palabras */
+#word.frase{flex-wrap:wrap;align-content:center;gap:.25em .4em;font-size:min(9vh,4.3vw);font-weight:800;line-height:1.15;padding:0 .2em;text-align:center}
+.palabra,.pegado{display:inline-flex;align-items:center}
+.slot.pal{width:auto;min-width:4.6em;height:1.45em;font-size:1em;padding:0 .3em;border-radius:12px;border-width:3px}
+.tile.pal{width:auto;padding:0 .45em;font-size:calc(var(--tile)*.5);min-width:calc(var(--tile)*1.6)}
 .tile{
   width:var(--tile);height:var(--tile);border-radius:16px;
   display:grid;place-items:center;font-weight:800;font-size:calc(var(--tile)*.78);line-height:1;
@@ -103,6 +111,8 @@ main{display:grid;grid-template-columns:minmax(0,34fr) minmax(0,66fr);gap:3vw;mi
   flex-direction:column;align-items:center;justify-content:center;gap:3vh;text-align:center;padding:16px;
 }
 #end.on{display:flex}
+.finbtn{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.big.sig{background:var(--pasto)}
 #end h1{font-size:min(16vh,56px);line-height:1;text-wrap:balance}
 #end p{font-size:min(14vh,48px);line-height:1}
 
@@ -116,6 +126,9 @@ main{display:grid;grid-template-columns:minmax(0,34fr) minmax(0,66fr);gap:3vw;mi
 
 @media (orientation:portrait){
   :root,:root.l2,:root.l3,:root.l4,:root.l5{--slot:min(9vh, calc(90vw / var(--n) - 6px));--tile:min(8vh,13vw)}
+  #word.frase{font-size:min(4.4vh,7vw)}
+  header{flex-wrap:wrap;row-gap:6px}
+  #dots{order:3;flex-basis:100%}
   main{grid-template-columns:1fr;grid-template-rows:minmax(0,40fr) minmax(0,60fr)}
   #pic .emoji{font-size:min(26vh,50vw)}
 }
@@ -131,11 +144,11 @@ main{display:grid;grid-template-columns:minmax(0,34fr) minmax(0,66fr);gap:3vw;mi
     <div id="count">1 / 20</div>
     <div id="levels">
       <span>Nivel</span>
-      <button class="lv on" id="lv1" type="button" aria-label="Nivel 1">1</button>
-      <button class="lv" id="lv2" type="button" aria-label="Nivel 2">2</button>
-      <button class="lv" id="lv3" type="button" aria-label="Nivel 3">3</button>
-      <button class="lv" id="lv4" type="button" aria-label="Nivel 4">4</button>
-      <button class="lv" id="lv5" type="button" aria-label="Nivel 5: la palabra completa">5</button>
+      <button class="lv on" id="lv1" type="button" aria-label="Nivel 1: faltan muchas letras">1</button>
+      <button class="lv" id="lv2" type="button" aria-label="Nivel 2: la palabra completa">2</button>
+      <button class="lv" id="lv3" type="button" aria-label="Nivel 3: la sílaba perdida">3</button>
+      <button class="lv" id="lv4" type="button" aria-label="Nivel 4: arma la palabra con sílabas">4</button>
+      <button class="lv" id="lv5" type="button" aria-label="Nivel 5: completa la frase">5</button>
     </div>
   </header>
   <main>
@@ -154,77 +167,13 @@ main{display:grid;grid-template-columns:minmax(0,34fr) minmax(0,66fr);gap:3vw;mi
 <div id="end">
   <h1>¡Lo lograste!</h1>
   <p>⭐⭐⭐⭐⭐</p>
-  <button class="big" id="again" type="button">Jugar otra vez</button>
+  <div class="finbtn"><button class="big" id="again" type="button">Jugar otra vez</button>
+  <button class="big sig" id="sigNivel" type="button">Siguiente nivel →</button></div>
 </div>
 
 <script>
-const L1=[
- {w:'SOL',e:'☀️',m:[1]},
- {w:'PEZ',e:'🐟',m:[1]},
- {w:'GATO',e:'🐱',m:[1,3]},
- {w:'CASA',e:'🏠',m:[1,3]},
- {w:'LUNA',e:'🌙',m:[1,3]},
- {w:'PATO',e:'🦆',m:[0,3]},
- {w:'VACA',e:'🐮',m:[0,1]},
- {w:'RANA',e:'🐸',m:[2,3]},
- {w:'FLOR',e:'🌸',m:[2,3]},
- {w:'PERRO',e:'🐶',m:[1,4]},
- {w:'QUESO',e:'🧀',m:[0,3]},
- {w:'LIBRO',e:'📕',m:[0,1,4]},
- {w:'GLOBO',e:'🎈',m:[0,2,4]},
- {w:'FRESA',e:'🍓',m:[1,2,4]},
- {w:'CONEJO',e:'🐰',m:[1,3,5]},
- {w:'PELOTA',e:'⚽',m:[0,2,4]},
- {w:'ZAPATO',e:'👟',m:[0,3,5]},
- {w:'CABALLO',e:'🐴',m:[1,3,6]},
- {w:'MANZANA',e:'🍎',m:[0,3,6]},
- {w:'MARIPOSA',e:'🦋',m:[1,3,5,7]}
-];
-const L2=[
- {w:'FOCO',e:'💡',m:[1,3]},
- {w:'CAMA',e:'🛏️',m:[0,2]},
- {w:'TAZA',e:'☕',m:[0,2]},
- {w:'VELA',e:'🕯️',m:[0,1,3]},
- {w:'SILLA',e:'🪑',m:[0,1,4]},
- {w:'LLAVE',e:'🔑',m:[2,3,4]},
- {w:'RELOJ',e:'⌚',m:[0,2,4]},
- {w:'CARRO',e:'🚗',m:[1,2,4]},
- {w:'BARCO',e:'⛵',m:[0,2,3]},
- {w:'PUERTA',e:'🚪',m:[1,3,4]},
- {w:'ESCOBA',e:'🧹',m:[0,2,4]},
- {w:'TAMBOR',e:'🥁',m:[0,3,5]},
- {w:'MALETA',e:'🧳',m:[1,2,4]},
- {w:'COHETE',e:'🚀',m:[1,2,4]},
- {w:'CORONA',e:'👑',m:[0,2,4,5]},
- {w:'REGALO',e:'🎁',m:[0,2,3,5]},
- {w:'MOCHILA',e:'🎒',m:[0,2,3,5]},
- {w:'VENTANA',e:'🪟',m:[0,2,4,6]},
- {w:'MARTILLO',e:'🔨',m:[1,2,4,7]},
- {w:'GUITARRA',e:'🎸',m:[0,2,5,7]}
-];
-const L3=[
- {w:'HUEVO',e:'🥚',m:[0,1,3]},
- {w:'TIGRE',e:'🐯',m:[0,2,3]},
- {w:'ABEJA',e:'🐝',m:[1,3,4]},
- {w:'CEBRA',e:'🦓',m:[0,2,3]},
- {w:'DULCE',e:'🍬',m:[0,3,4]},
- {w:'JIRAFA',e:'🦒',m:[0,2,4,5]},
- {w:'HELADO',e:'🍦',m:[0,2,3,5]},
- {w:'PASTEL',e:'🎂',m:[0,2,3,5]},
- {w:'GALLETA',e:'🍪',m:[0,2,3,5]},
- {w:'TIJERAS',e:'✂️',m:[0,2,4,6]},
- {w:'BALLENA',e:'🐋',m:[0,1,5,6]},
- {w:'TORTUGA',e:'🐢',m:[0,2,3,5]},
- {w:'HORMIGA',e:'🐜',m:[0,2,3,5]},
- {w:'ESTRELLA',e:'⭐',m:[1,2,4,6,7]},
- {w:'ELEFANTE',e:'🐘',m:[1,3,4,6,7]},
- {w:'CALABAZA',e:'🎃',m:[0,2,4,6,7]},
- {w:'BICICLETA',e:'🚲',m:[0,2,4,6,8]},
- {w:'CHOCOLATE',e:'🍫',m:[1,3,5,7,8]},
- {w:'ZANAHORIA',e:'🥕',m:[0,2,4,6,7]},
- {w:'DINOSAURIO',e:'🦖',m:[0,2,4,7,9]}
-];
-const L4=[
+/* Nivel 1: faltan muchas letras y hay letras con trampa */
+const N1=[
  {w:'PIÑA',e:'🍍',m:[0,2,3]},
  {w:'KIWI',e:'🥝',m:[0,2,3]},
  {w:'RAYO',e:'⚡',m:[0,2,3]},
@@ -246,21 +195,65 @@ const L4=[
  {w:'MARIQUITA',e:'🐞',m:[0,2,4,5,7,8]},
  {w:'UNICORNIO',e:'🦄',m:[0,2,3,5,7,8]}
 ];
-/* Nivel 5: la palabra completa. Faltan todas las letras; la imagen y la voz ayudan */
-const L5=[['SOL','☀️'],['PAN','🍞'],['OSO','🐻'],['PEZ','🐟'],['UVA','🍇'],['MAR','🌊'],['LUNA','🌙'],['GATO','🐱'],['PATO','🦆'],['CASA','🏠'],
+/* Nivel 2: la palabra completa. Faltan todas las letras; la imagen y la voz ayudan */
+const N2=[['SOL','☀️'],['PAN','🍞'],['OSO','🐻'],['PEZ','🐟'],['UVA','🍇'],['MAR','🌊'],['LUNA','🌙'],['GATO','🐱'],['PATO','🦆'],['CASA','🏠'],
  ['NUBE','☁️'],['RANA','🐸'],['PERA','🍐'],['FOCA','🦭'],['VACA','🐄'],['LORO','🦜'],['DADO','🎲'],['TREN','🚂'],['ROSA','🌹'],['TAZA','☕']]
  .map(([w,e])=>({w,e,m:[...w].map((_,k)=>k)}));
-const LEVELS={1:L1,2:L2,3:L3,4:L4,5:L5};
+/* Nivel 3: la sílaba perdida. s = sílabas, m = las que faltan */
+const N3=[
+ {s:['MA','RI','PO','SA'],e:'🦋',m:[1,2]},{s:['PE','LO','TA'],e:'⚽',m:[1]},{s:['ZA','PA','TO'],e:'👟',m:[2]},
+ {s:['CO','NE','JO'],e:'🐰',m:[1]},{s:['TOR','TU','GA'],e:'🐢',m:[0]},{s:['JI','RA','FA'],e:'🦒',m:[1]},
+ {s:['PA','LO','MA'],e:'🕊️',m:[2]},{s:['CA','MI','SA'],e:'👕',m:[1]},{s:['VEN','TA','NA'],e:'🪟',m:[0]},
+ {s:['CA','BA','LLO'],e:'🐴',m:[2]},{s:['GA','LLI','NA'],e:'🐔',m:[1]},{s:['MAN','ZA','NA'],e:'🍎',m:[0]},
+ {s:['CO','CO','DRI','LO'],e:'🐊',m:[2,3]},{s:['BA','LLE','NA'],e:'🐋',m:[1]},{s:['ES','TRE','LLA'],e:'⭐',m:[1]},
+ {s:['PLÁ','TA','NO'],e:'🍌',m:[0]},{s:['TO','MA','TE'],e:'🍅',m:[2]},{s:['CO','HE','TE'],e:'🚀',m:[1]},
+ {s:['GU','SA','NO'],e:'🐛',m:[0]},{s:['CA','RA','COL'],e:'🐌',m:[2]}
+];
+/* Nivel 4: arma la palabra con sus sílabas revueltas (faltan todas) */
+const N4=[['ZA','NA','HO','RIA','🥕'],['BI','CI','CLE','TA','🚲'],['DI','NO','SAU','RIO','🦖'],['MA','RI','QUI','TA','🐞'],
+ ['HE','LA','DO','🍦'],['PA','RA','GUAS','☂️'],['CHO','CO','LA','TE','🍫'],['CA','ME','LLO','🐪'],['MON','TA','ÑA','⛰️'],
+ ['CAN','GRE','JO','🦀'],['PIN','GÜI','NO','🐧'],['TE','LÉ','FO','NO','☎️'],['ES','CO','BA','🧹'],['TI','JE','RAS','✂️'],
+ ['PA','LO','MI','TAS','🍿'],['CA','RA','ME','LO','🍬'],['GUI','TA','RRA','🎸'],['CO','RO','NA','👑'],['TI','BU','RÓN','🦈'],['A','BE','JA','🐝']]
+ .map((a)=>({s:a.slice(0,-1),e:a[a.length-1],m:a.slice(0,-1).map((_,k)=>k)}));
+/* Nivel 5: completa la frase. _ es el hueco; p la palabra que va; o las parecidas que no van */
+const N5=[
+ {f:'El _ toma leche.',p:'gato',o:['pato','gorro'],e:'🐱'},{f:'La _ salta en el charco.',p:'rana',o:['rama','cama'],e:'🐸'},
+ {f:'El _ ruge muy fuerte.',p:'león',o:['limón','ratón'],e:'🦁'},{f:'Duermo en mi _.',p:'cama',o:['casa','lana'],e:'🛏️'},
+ {f:'La _ sale de noche.',p:'luna',o:['lana','cuna'],e:'🌙'},{f:'El _ nada en el mar.',p:'pez',o:['pie','paz'],e:'🐟'},
+ {f:'Me pongo el _ en la cabeza.',p:'gorro',o:['perro','carro'],e:'🧢'},{f:'La _ nos da leche.',p:'vaca',o:['boca','vaso'],e:'🐄'},
+ {f:'Me como una _ roja.',p:'manzana',o:['mañana','ventana'],e:'🍎'},{f:'El _ vuela muy alto.',p:'avión',o:['camión','limón'],e:'✈️'},
+ {f:'Leo un _ de cuentos.',p:'libro',o:['lobo','labio'],e:'📖'},{f:'Las _ hacen miel.',p:'abejas',o:['orejas','ovejas'],e:'🐝'},
+ {f:'El _ brilla en el cielo.',p:'sol',o:['sal','col'],e:'☀️'},{f:'Mi _ es de chocolate.',p:'pastel',o:['papel','pincel'],e:'🎂'},
+ {f:'El _ come zanahorias.',p:'conejo',o:['cangrejo','espejo'],e:'🐰'},{f:'La _ tiene ocho patas.',p:'araña',o:['mañana','cabaña'],e:'🕷️'},
+ {f:'Me lavo los dientes con el _.',p:'cepillo',o:['castillo','martillo'],e:'🪥'},{f:'La _ vive en el mar.',p:'ballena',o:['gallina','botella'],e:'🐋'},
+ {f:'La _ tiene el cuello muy largo.',p:'jirafa',o:['guitarra','jarra'],e:'🦒'},{f:'Mi papá maneja el _.',p:'carro',o:['barro','jarro'],e:'🚗'}
+];
+const LEVELS={1:{w:N1,t:'letras',d:4},2:{w:N2,t:'letras',d:5},3:{w:N3,t:'sil',d:3},4:{w:N4,t:'sil',d:4},5:{w:N5,t:'frase'}};
+/* Sílabas para despistar: la misma consonante con otra vocal, o una consonante que se confunde con la misma vocal */
+const SILVOC='AEIOU',SILCON={B:'PD',P:'BT',D:'TB',T:'DP',M:'N',N:'M',L:'R',R:'L',C:'G',G:'C',S:'Z',Z:'S',F:'V',V:'F',J:'G',LL:'Y',Y:'LL',CH:'S',Ñ:'N'};
+const SILES=['MA','PA','LA','SA','TA','NA','CA','ME','PE','LE','TE','MI','PI','LI','TI','MO','PO','LO','TO','NO','MU','PU','LU','RA','RE','RI','RO','DA','DE','DO','BA','BE','BO','GA','GO','FA','JA','JO','CHA','LLA','RRA'];
+function variantes(sil){
+  const m=sil.match(/^(CH|LL|QU|GU|RR|[^AEIOUÁÉÍÓÚÜ]*)([AEIOUÁÉÍÓÚÜ]+)(.*)$/);
+  if(!m)return [];
+  const c=m[1],v=m[2],f=m[3],out=[];
+  if(v.length===1&&c!=='QU'&&c!=='GU'){const vb=v.normalize('NFD').charAt(0);[...SILVOC].forEach((x)=>{if(x!==vb)out.push(c+x+f)});}
+  [...(SILCON[c]||'')].forEach((x)=>out.push((c==='LL'||c==='CH'?SILCON[c]:x)+v+f));
+  return out;
+}
+const sinAcento=(t)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'');
+function texto(W){return W.w?W.w:W.s?W.s.join(''):W.f.replace('_',W.p)}
+function pista(W){return W.f?W.f.replace('_',', ¿qué?, '):texto(W)}
+
 /* Letras que se confunden por forma o sonido: en el nivel 2 entran como distractores */
 const CONF={B:'VD',V:'B',S:'ZC',Z:'S',C:'SZ',M:'N',N:'M',G:'J',J:'G',R:'L',L:'R',O:'U',U:'O',E:'I',I:'E',A:'E',T:'D',D:'BT',P:'B',
   'Ñ':'N',Y:'I',K:'CQ',Q:'CK',H:'J',W:'V'};
-let WORDS=L1,level=1;
+let WORDS=N1,level=1,MODO=LEVELS[1];
 const ABC='ABCDEFGHIJLMNOPRSTUVZ';
 const $=id=>document.getElementById(id);
 const wordEl=$('word'),poolEl=$('pool'),nextEl=$('next'),dotsEl=$('dots');
 let i=0,ac=null;
 
-WORDS.forEach(()=>dotsEl.appendChild(document.createElement('i')));
+function puntos(){dotsEl.innerHTML='';WORDS.forEach(()=>dotsEl.appendChild(document.createElement('i')));}
 
 function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
 
@@ -282,34 +275,63 @@ function say(t){
 }
 
 function render(){
-  const W=WORDS[i];
-  document.documentElement.style.setProperty('--n',W.w.length);
+  const W=WORDS[i],t=MODO.t;
+  document.documentElement.style.setProperty('--n',t==='letras'?W.w.length:t==='sil'?Math.max(4.5,W.s.length*1.6):6);
+  document.documentElement.dataset.modo=t;
   $('emoji').textContent=W.e;
   $('count').textContent=(i+1)+' / '+WORDS.length;
   [...dotsEl.children].forEach((d,k)=>{d.className=k<i?'ok':k===i?'now':''});
   wordEl.className='';wordEl.innerHTML='';poolEl.innerHTML='';
   nextEl.disabled=true;nextEl.classList.remove('go');
   nextEl.textContent=i===WORDS.length-1?'Terminar ★':'Siguiente →';
-
-  [...W.w].forEach((ch,k)=>{
-    const s=document.createElement('div');
-    if(W.m.includes(k)){s.className='slot empty';s.dataset.l=ch}
-    else{s.className='slot given';s.textContent=ch}
-    wordEl.appendChild(s);
-  });
-
-  const letters=W.m.map(k=>W.w[k]);
-  const total=level>=3?12:level===2?10:(W.m.length>=4?7:6);
-  let extra=shuffle([...ABC].filter(c=>!W.w.includes(c)));
-  if(level>=2){
-    const conf=shuffle([...new Set(letters.flatMap(c=>[...(CONF[c]||'')]))].filter(c=>!W.w.includes(c))).slice(0,level>=4?6:level===3?4:3);
-    extra=extra.filter(c=>!conf.includes(c)).concat(conf);
+  let piezas=[];
+  if(t==='letras'){
+    [...W.w].forEach((ch,k)=>{
+      const s=document.createElement('div');
+      if(W.m.includes(k)){s.className='slot empty';s.dataset.l=ch}
+      else{s.className='slot given';s.textContent=ch}
+      wordEl.appendChild(s);
+    });
+    const letters=W.m.map(k=>W.w[k]);
+    const dif=MODO.d,total=dif>=3?12:dif===2?10:(W.m.length>=4?7:6);
+    let extra=shuffle([...ABC].filter(c=>!W.w.includes(c)));
+    if(dif>=2){
+      const conf=shuffle([...new Set(letters.flatMap(c=>[...(CONF[c]||'')]))].filter(c=>!W.w.includes(c))).slice(0,dif>=4?6:dif===3?4:3);
+      extra=extra.filter(c=>!conf.includes(c)).concat(conf);
+    }
+    while(letters.length<total)letters.push(extra.pop());
+    piezas=letters;
+  }else if(t==='sil'){
+    W.s.forEach((sy,k)=>{
+      const s=document.createElement('div');
+      if(W.m.includes(k)){s.className='slot sil empty';s.dataset.l=sy}
+      else{s.className='slot sil given';s.textContent=sy}
+      wordEl.appendChild(s);
+    });
+    const faltan=W.m.map(k=>W.s[k]),enLaPalabra=new Set(W.s.map(sinAcento));
+    const malas=new Set();
+    shuffle(faltan.flatMap(variantes)).forEach((x)=>{if(!enLaPalabra.has(sinAcento(x)))malas.add(x)});
+    shuffle(SILES.slice()).forEach((x)=>{if(!enLaPalabra.has(x))malas.add(x)});
+    const cuantas=MODO.d===3?4:Math.max(3,8-faltan.length);
+    piezas=faltan.concat([...malas].slice(0,cuantas));
+  }else{
+    W.f.split(' ').forEach((pal)=>{
+      const s=document.createElement('div');
+      if(pal.indexOf('_')>=0){
+        const h=document.createElement('div');h.className='slot pal empty';h.dataset.l=W.p;
+        const resto=pal.replace('_','');
+        if(resto){const g=document.createElement('span');g.className='pegado';g.appendChild(h);g.appendChild(document.createTextNode(resto));wordEl.appendChild(g);return}
+        wordEl.appendChild(h);return;
+      }
+      s.className='palabra';s.textContent=pal;wordEl.appendChild(s);
+    });
+    wordEl.classList.add('frase');
+    piezas=[W.p].concat(W.o);
   }
-  while(letters.length<total)letters.push(extra.pop());
-  shuffle(letters).forEach((ch,k)=>{
-    const t=document.createElement('div');
-    t.className='tile c'+(k%5);t.textContent=ch;t.dataset.l=ch;
-    drag(t);poolEl.appendChild(t);
+  shuffle(piezas).forEach((ch,k)=>{
+    const tl=document.createElement('div');
+    tl.className='tile c'+(k%5)+(t==='sil'?' sil':t==='frase'?' pal':'');tl.textContent=ch;tl.dataset.l=ch;
+    drag(tl);poolEl.appendChild(tl);
   });
 }
 
@@ -362,7 +384,7 @@ function win(){
   dotsEl.children[i].className='ok';
   nextEl.disabled=false;nextEl.classList.add('go');
   setTimeout(()=>tone(880,.18),120);setTimeout(()=>tone(1175,.3),260);
-  setTimeout(()=>say(WORDS[i].w),450);
+  setTimeout(()=>say(texto(WORDS[i])),450);
   const r=wordEl.getBoundingClientRect();
   for(let k=0;k<12;k++){
     const s=document.createElement('span');s.className='star';s.textContent='⭐';
@@ -373,18 +395,22 @@ function win(){
   }
 }
 
-$('pic').addEventListener('click',()=>say(WORDS[i].w));
+$('pic').addEventListener('click',()=>say(pista(WORDS[i])));
 nextEl.addEventListener('click',()=>{
   if(i<WORDS.length-1){i++;render()}
   else{$('end').classList.add('on')}
 });
 $('again').addEventListener('click',()=>{i=0;$('end').classList.remove('on');render()});
+$('sigNivel').addEventListener('click',()=>setLevel(level+1));
 function setLevel(n){
-  level=n;WORDS=LEVELS[n];i=0;
+  if(!LEVELS[n])n=1;
+  level=n;MODO=LEVELS[n];WORDS=MODO.w;i=0;puntos();
+  try{localStorage.setItem('letras-nivel',String(n))}catch(e){}
   [1,2,3,4,5].forEach(k=>{
     document.documentElement.classList.toggle('l'+k,n===k);
     $('lv'+k).classList.toggle('on',n===k);
   });
+  $('sigNivel').hidden=n>=5;
   $('end').classList.remove('on');render();
 }
 $('lv1').addEventListener('click',()=>setLevel(1));
@@ -393,7 +419,7 @@ $('lv3').addEventListener('click',()=>setLevel(3));
 $('lv4').addEventListener('click',()=>setLevel(4));
 $('lv5').addEventListener('click',()=>setLevel(5));
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
-render();
+setLevel((()=>{try{return +localStorage.getItem('letras-nivel')||1}catch(e){return 1}})());
 </script>
 <script src="kit.js"></script>
 </body>

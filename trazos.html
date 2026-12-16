@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Trazos Cursivos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@700&family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   /* Cuaderno de pauta sobre fondo amarillo sol: dos hojas lado a lado, mira a la izquierda y traza a la derecha */
@@ -116,6 +116,12 @@ main.word{grid-template-columns:2fr 3fr}
 .it .s{font-size:13px;color:#cfd3df;letter-spacing:1px}
 .it .s b{color:#ffb400;font-weight:400}
 .it.cur{background:var(--ink);color:#fff}
+/* Niveles 3 y 4: el dibujo (y la palabra en letra de molde) en lugar de la muestra en cursiva */
+.prompt{position:absolute;inset:46px 10px 58px;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;pointer-events:none}
+.prompt[hidden]{display:none}
+.prompt .e{font-size:min(20vh,14vw);line-height:1}
+.prompt .w{font-family:'Andika','Baloo 2',sans-serif;font-weight:700;font-size:clamp(30px,11vh,72px);line-height:1;color:var(--ink)}
+.btn[hidden],.colors[hidden]{display:none}
 @media (max-width:900px){.btn{padding:0 12px}.colors{gap:5px}}
 @media (max-width:480px){.btn{padding:0 11px;font-size:15px}.btn .lbl{display:none}.col{width:27px;height:27px}.colors{gap:4px}}
 @media (prefers-reduced-motion:reduce){.stars i.on{animation:none}.hint{transition:none}}
@@ -137,12 +143,15 @@ main.word{grid-template-columns:2fr 3fr}
     <section class="sheet" aria-label="Muestra">
       <div class="chip" id="mChip"></div>
       <svg id="mSvg" aria-hidden="true"></svg>
+      <div class="prompt" id="prompt" hidden></div>
       <div class="tools">
         <button class="btn play" id="demo"><svg viewBox="0 0 20 20"><path d="M6 4v12l10-6z" fill="currentColor"/></svg>Ver trazo</button>
+        <button class="btn" id="oir" aria-label="Escuchar otra vez" hidden><svg viewBox="0 0 20 20"><path d="M3 8v4h3l4 3.5v-11L6 8H3z" fill="currentColor"/><path d="M13 7.2a4 4 0 0 1 0 5.6M15.3 5a7 7 0 0 1 0 10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+        <button class="btn" id="verPal" aria-label="Ver la palabra" hidden>Palabra</button>
       </div>
     </section>
     <section class="sheet" aria-label="Zona de trazo">
-      <div class="chip"><small>Traza aquí</small></div>
+      <div class="chip" id="tChip"><small>Traza aquí</small></div>
       <svg id="tSvg"></svg>
       <div class="hint" id="hint">Traza con tu dedo</div>
       <div class="tools">
@@ -170,14 +179,16 @@ main.word{grid-template-columns:2fr 3fr}
 <script src="datos-trazos.js"></script>
 <script>
 const W=(a)=>a.map(([t,e])=>({t,e}));
+/* Nivel 1 copiar frases con guía · 2 copiar sin guía · 3 de letra de molde a cursiva (la muestra se ve si se pide)
+   · 4 escuchar y escribir (la palabra y la muestra se ven si se piden) */
 const LEVELS=[
-  {name:'Letras',items:[...'abcdefghijklmnñopqrstuvwxyz'].map(t=>({t}))},
-  {name:'Palabras',items:W([['oso','🐻'],['sol','☀️'],['uva','🍇'],['pan','🍞'],['pez','🐟'],['rey','👑'],['luna','🌙'],['mamá','👩'],['papá','👨'],['casa','🏠'],['gato','🐱'],['pato','🦆'],['nube','☁️'],['sapo','🐸'],['flor','🌸'],['mano','✋'],['dado','🎲'],['vaca','🐄'],['taza','☕'],['piña','🍍'],['taxi','🚕'],['kiwi','🥝']])},
-  {name:'Palabras largas',items:W([['perro','🐶'],['queso','🧀'],['zapato','👟'],['jirafa','🦒'],['conejo','🐰'],['helado','🍦'],['pelota','⚽'],['cohete','🚀'],['tortuga','🐢'],['manzana','🍎'],['caballo','🐴'],['ventana','🪟'],['escuela','🏫'],['girasol','🌻'],['ballena','🐋'],['plátano','🍌'],['corazón','❤️'],['estrella','⭐'],['mariposa','🦋'],['elefante','🐘'],['guitarra','🎸'],['unicornio','🦄']])},
-  {name:'Frases',items:W([['mi oso','🐻'],['el sol','☀️'],['la luna','🌙'],['mi mamá','👩'],['mi papá','👨'],['un gato','🐱'],['la casa','🏠'],['el pez','🐟'],['una flor','🌸'],['mi perro','🐶'],['la vaca','🐄'],['el pato','🦆'],['te quiero','❤️'],['yo leo','📖'],['yo como','🍎'],['el tren','🚂'],['la nube','☁️'],['mi bebé','👶'],['un helado','🍦'],['la piña','🍍']])},
+  {name:'Frases',modo:'copia',items:W([['mi oso','🐻'],['el sol','☀️'],['la luna','🌙'],['mi mamá','👩'],['mi papá','👨'],['un gato','🐱'],['la casa','🏠'],['el pez','🐟'],['una flor','🌸'],['mi perro','🐶'],['la vaca','🐄'],['el pato','🦆'],['te quiero','❤️'],['yo leo','📖'],['yo como','🍎'],['el tren','🚂'],['la nube','☁️'],['mi bebé','👶'],['un helado','🍦'],['la piña','🍍']])},
+  {name:'Sin guía',modo:'singuia',items:W([['mi casa','🏠'],['un oso','🐻'],['una uva','🍇'],['la sopa','🍲'],['el mar','🌊'],['la rosa','🌹'],['un sapo','🐸'],['yo nado','🏊'],['yo salto','🤸'],['la foca','🦭'],['el lobo','🐺'],['la mano','✋'],['un dado','🎲'],['mi gorra','🧢'],['la pera','🍐'],['el lápiz','✏️'],['mi muñeca','🪆'],['un barco','⛵'],['la cama','🛏️'],['te amo','❤️']])},
+  {name:'De molde a cursiva',modo:'molde',items:W([['sol','☀️'],['mesa','🪑'],['luna','🌙'],['foca','🦭'],['pino','🌲'],['lobo','🐺'],['nido','🪺'],['loro','🦜'],['rosa','🌹'],['pera','🍐'],['mono','🐵'],['cama','🛏️'],['gallo','🐓'],['perro','🐶'],['queso','🧀'],['nieve','❄️'],['ratón','🐭'],['zorro','🦊'],['fresa','🍓'],['tomate','🍅']])},
+  {name:'Escucha y escribe',modo:'dictado',items:W([['oso','🐻'],['sol','☀️'],['mamá','👩'],['papá','👨'],['casa','🏠'],['gato','🐱'],['luna','🌙'],['mesa','🪑'],['sapo','🐸'],['pato','🦆'],['dado','🎲'],['nube','☁️'],['vaca','🐄'],['lupa','🔍'],['foca','🦭'],['mano','✋'],['pino','🌲'],['sopa','🍲'],['uva','🍇'],['pelo','💇']])},
 ];
 const COLORS=['#7b3ff2','#e83f8c','#1c7ed6','#17a673'];
-const KEY='trazos-cursivos-v1';
+const KEY='trazos-cursivos-v2';
 const $=s=>document.querySelector(s);
 const mSvg=$('#mSvg'),tSvg=$('#tSvg');
 
@@ -186,7 +197,7 @@ try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 if(!LEVELS[S.lvl])S.lvl=0; if(!LEVELS[S.lvl].items[S.idx])S.idx=0;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
-let cur={text:'',strokes:[],w:0,gm:null,gt:null};
+let cur={text:'',strokes:[],w:0,gm:null,gt:null,modo:'copia',e:'',ayuda:false,verPal:false};
 let drawn=[],active=null,curPts=null,curPath=null,demoRaf=0,demoTO=0;
 
 /* Une las letras de una palabra en un solo trazo continuo; puntos, tildes y cruces van al final */
@@ -233,9 +244,17 @@ function pauta(g){
     `<path d="M0 ${y(0)}H${w}" stroke="var(--base)" stroke-width="2.5"/>`;
 }
 
+/* En los niveles 3 y 4 la muestra en cursiva queda oculta hasta que se pide con Ver trazo */
+const oculta=()=>(cur.modo==='molde'||cur.modo==='dictado')&&!cur.ayuda;
+function prompt(){
+  const p=$('#prompt');p.hidden=!oculta();
+  if(oculta())p.innerHTML=`<span class="e">${cur.e||''}</span>`+(cur.modo==='molde'||cur.verPal?`<span class="w">${cur.text}</span>`:'');
+}
 function renderModel(){
   stopDemo();
   const g=cur.gm=geom(mSvg),word=cur.text.length>1;
+  prompt();
+  if(oculta()){mSvg.innerHTML='';return}
   const sw=Math.max(3,g.s*1.05),ah=Math.min(13,Math.max(6.5,g.s*1.25)),gap=Math.max(7,52/g.s);
   let h=pauta(g),arrows='',dots='';
   cur.strokes.forEach((st,i)=>{
@@ -263,7 +282,7 @@ function renderTrace(){
   const g=cur.gt=geom(tSvg);
   const sw=Math.max(5,g.s*1.2);
   let h=pauta(g);
-  if(S.guide){
+  if(S.guide&&cur.modo==='copia'){
     for(const st of cur.strokes)h+=`<path class="ghost" d="${toD(g,st)}" stroke-width="${Math.max(2.5,g.s*.8).toFixed(1)}" stroke-dasharray="1 ${Math.max(7,g.s*1.6).toFixed(0)}"/>`;
     const p=px(g,cur.strokes[0][0]).split(' ');
     h+=`<circle class="dot" cx="${p[0]}" cy="${p[1]}" r="${Math.min(10,Math.max(6,g.s)).toFixed(1)}"/>`;
@@ -333,7 +352,7 @@ $('#guide').onclick=()=>{S.guide=!S.guide;save();$('#guide').setAttribute('aria-
 /* Animación de la muestra */
 function stopDemo(){cancelAnimationFrame(demoRaf);clearTimeout(demoTO);demoRaf=0}
 $('#demo').onclick=()=>{
-  renderModel();
+  cur.ayuda=true;renderModel();
   const g=cur.gm,sts=cur.strokes,speed=cur.text.length>1?24:13;
   const path=$('#dPath'),pen=$('#dPen');pen.style.display='';
   let si=0,pi=1,d='',last=performance.now(),pause=.3;
@@ -364,14 +383,21 @@ function header(){
   document.querySelectorAll('.lvl').forEach((b,i)=>b.setAttribute('aria-pressed',i===S.lvl));
 }
 function load(){
-  const it=LEVELS[S.lvl].items[S.idx];
+  const L=LEVELS[S.lvl],it=L.items[S.idx];
   const c=compose(it.t);cur.text=it.t;cur.strokes=c.strokes;cur.w=c.w;drawn=[];active=null;
+  cur.modo=L.modo;cur.e=it.e;cur.ayuda=false;cur.verPal=false;
   $('#main').classList.toggle('word',it.t.length>1);
-  $('#mChip').innerHTML=(it.e?`<span class="emo">${it.e}</span>`:'<small>Letra</small>')+`<span>${it.t}</span>`;
+  const libre=cur.modo!=='copia',dicta=cur.modo==='dictado';
+  $('#mChip').innerHTML=cur.modo==='molde'?'<small>Escríbela en cursiva</small>':dicta?'<small>Escucha y escribe en cursiva</small>':(it.e?`<span class="emo">${it.e}</span>`:'<small>Letra</small>')+`<span>${it.t}</span>`;
+  $('#tChip').innerHTML=libre?'<small>Escribe aquí</small>':'<small>Traza aquí</small>';
+  $('#guide').hidden=libre;$('#oir').hidden=!dicta;$('#verPal').hidden=!dicta;
+  if(dicta)setTimeout(()=>{if(window.Kit&&cur.text===it.t)Kit.decir(it.t)},350);
   $('#fb').classList.remove('on');
   header();renderModel();renderTrace();save();
 }
 function go(i){const n=LEVELS[S.lvl].items.length;S.idx=(i+n)%n;load()}
+$('#oir').onclick=()=>{if(window.Kit)Kit.decir(cur.text)};
+$('#verPal').onclick=()=>{cur.verPal=true;prompt()};
 $('#prev').onclick=()=>go(S.idx-1);
 $('#next').onclick=()=>go(S.idx+1);
 $('#levels').innerHTML=LEVELS.map((l,i)=>`<button class="lvl" data-i="${i}"><b>${i+1}</b><span>${l.name}</span></button>`).join('');
@@ -385,7 +411,7 @@ $('#guide').setAttribute('aria-pressed',S.guide);
 $('#pick').onclick=()=>{
   const L=LEVELS[S.lvl];
   $('#pTitle').textContent='Nivel '+(S.lvl+1)+' · '+L.name;
-  const gr=$('#grid');gr.classList.toggle('w',S.lvl>0);
+  const gr=$('#grid');gr.classList.add('w');
   gr.innerHTML=L.items.map((it,i)=>{const n=S.stars[S.lvl+':'+it.t]||0;
     return `<button class="it${i===S.idx?' cur':''}" data-i="${i}">${it.e?`<span class="e">${it.e}</span>`:''}<span>${it.t}</span><span class="s"><b>${'★'.repeat(n)}</b>${'★'.repeat(3-n)}</span></button>`}).join('');
   $('#picker').classList.add('on');

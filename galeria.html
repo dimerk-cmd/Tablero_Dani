@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mis dibujos</title>
+<meta name="claude:search" content="Galería de dibujos infantiles hechos con colores: cada dibujo está pegado con cinta en un corcho y, al tocarlo, se abre grande y se mueve como si cobrara vida. Un botón cambia entre la versión animada y la foto original. Es como un álbum o un refrigerador lleno de dibujos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<style>
+/* Mis dibujos: pared de corcho con los dibujos (datos-galeria.js). Al tocar uno se abre el visor:
+   "Con vida" reproduce el video en loop; "Original" muestra las fotos tal cual. */
+:root{--fondo:#e3bf8c;--cinta:rgba(255,224,110,.8);--marron:#4a3015}
+body{background:var(--fondo) radial-gradient(rgba(110,70,25,.17) 1.2px,transparent 1.7px) 0 0/14px 14px;color:var(--marron)}
+.app{grid-template-rows:auto minmax(0,1fr)}
+.barra .cuantos{font-weight:800;font-size:16px;opacity:.7}
+.pared{overflow:auto;display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;gap:34px 24px;padding:26px 8px 34px;-webkit-overflow-scrolling:touch}
+.obra{position:relative;width:clamp(150px,42vw,290px);background:#fff;padding:10px 10px 8px;border-radius:6px;text-align:center;
+  box-shadow:0 8px 18px rgba(70,40,10,.25);transform:rotate(var(--r,-2deg));transition:transform .15s}
+.obra:active{transform:rotate(0deg) scale(.97)}
+.obra img{display:block;width:100%;aspect-ratio:1080/1550;object-fit:cover;border-radius:3px;background:#f4f1ec}
+.obra b{display:block;font-weight:800;font-size:clamp(15px,2.6vh,20px);line-height:1.15;margin-top:7px;color:var(--tinta)}
+.obra span{display:block;font-weight:600;font-size:13px;opacity:.65;color:var(--tinta)}
+.obra::before{content:"";position:absolute;top:-13px;left:50%;width:88px;height:26px;margin-left:-44px;background:var(--cinta);transform:rotate(-4deg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.obra .nuevo{position:absolute;top:-12px;right:-12px;background:var(--coral);color:#fff;border-radius:999px;padding:0 10px;font-weight:800;font-size:14px;line-height:1.7;transform:rotate(8deg);font-style:normal}
+.vacio{max-width:420px;text-align:center;font-weight:800;font-size:22px;margin-top:12vh}
+
+.visor{position:fixed;inset:0;z-index:20;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:1.4vh;padding:1.4vh max(10px,2vw) 1.8vh;
+  background:var(--fondo) radial-gradient(rgba(110,70,25,.17) 1.2px,transparent 1.7px) 0 0/14px 14px}
+.vbarra{display:flex;align-items:center;gap:12px;min-width:0}
+.atras{width:50px;height:50px;border-radius:50%;background:var(--tinta);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 4px 0 rgba(31,42,85,.25)}
+.atras svg{width:26px;height:26px}
+.vtit{min-width:0}
+.vtit b{display:block;font-size:clamp(19px,4.6vh,28px);line-height:1.1;font-weight:800;color:var(--tinta)}
+.vtit span{display:block;font-size:15px;font-weight:600;opacity:.75}
+.escena{position:relative;min-height:0;display:grid;place-items:center}
+.hoja{position:relative;background:#fff;border-radius:6px;box-shadow:0 10px 26px rgba(70,40,10,.32);overflow:hidden}
+.hoja video,.hoja img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;display:block}
+.tocar{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;background:var(--coral);color:#fff;border-radius:999px;
+  font-weight:800;font-size:22px;padding:10px 22px;box-shadow:0 5px 0 rgba(31,42,85,.25);animation:pulso .9s infinite}
+.aviso{position:absolute;left:8px;right:8px;bottom:8px;z-index:2;background:rgba(255,255,255,.95);border-radius:14px;padding:8px 12px;font-weight:700;font-size:15px;text-align:center}
+.flecha{position:absolute;top:50%;z-index:3;width:54px;height:54px;margin-top:-27px;border-radius:50%;background:rgba(255,255,255,.92);color:var(--tinta);
+  display:grid;place-items:center;box-shadow:0 4px 0 rgba(31,42,85,.18)}
+.flecha svg{width:28px;height:28px}
+.flecha.izq{left:2px}.flecha.der{right:2px}
+.abajo{display:flex;flex-direction:column;align-items:center;gap:10px}
+.modos{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.modo{height:54px;border-radius:999px;background:var(--papel);color:var(--tinta);font-weight:800;font-size:20px;padding:0 20px 0 14px;
+  display:inline-flex;align-items:center;gap:8px;box-shadow:0 4px 0 rgba(31,42,85,.16)}
+.modo.on{background:var(--tinta);color:#fff}
+.modo svg{width:26px;height:26px;flex:none}
+.modo img{width:32px;height:32px;border-radius:6px;object-fit:cover;flex:none;background:#eee}
+.fotos{display:flex;gap:10px;justify-content:center}
+.fotos button{width:56px;height:56px;border-radius:12px;overflow:hidden;border:3px solid #fff;background:#fff;box-shadow:0 3px 0 rgba(31,42,85,.15)}
+.fotos button.on{border-color:var(--coral)}
+.fotos img{width:100%;height:100%;object-fit:cover;display:block}
+@media (orientation:landscape) and (max-height:500px){.modo{height:44px;font-size:17px}.fotos button{width:44px;height:44px}.atras{width:44px;height:44px}}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="barra"><h1>Mis dibujos</h1><span class="cuantos" id="cuantos"></span></div>
+  <div class="pared" id="pared"></div>
+</div>
+
+<div class="visor" id="visor" hidden>
+  <div class="vbarra">
+    <button class="atras" id="atras" type="button" aria-label="Volver a todos mis dibujos">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="vtit"><b id="vtitulo"></b><span id="vfecha"></span></div>
+  </div>
+  <div class="escena" id="escena">
+    <div class="hoja" id="hoja">
+      <video id="vid" muted playsinline loop preload="auto" aria-label="Dibujo con vida"></video>
+      <img id="foto" alt="Foto original del dibujo" hidden>
+      <button class="tocar" id="tocar" type="button" hidden>¡Tócalo!</button>
+      <div class="aviso" id="aviso" hidden>No se pudo cargar el video. Revisa la conexión y vuelve a abrirlo.</div>
+    </div>
+    <button class="flecha izq" id="ant" type="button" aria-label="Dibujo anterior" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <button class="flecha der" id="sig" type="button" aria-label="Dibujo siguiente" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </button>
+  </div>
+  <div class="abajo">
+    <div class="modos">
+      <button class="modo on" data-m="vida" type="button" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5c.6 3.9 2.3 5.9 6.6 6.6-4.3.7-6 2.7-6.6 6.6-.6-3.9-2.3-5.9-6.6-6.6 4.3-.7 6-2.7 6.6-6.6z" fill="#ffd23f" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M19 14.5c.3 1.9 1.1 2.8 3 3.1-1.9.3-2.7 1.2-3 3.1-.3-1.9-1.1-2.8-3-3.1 1.9-.3 2.7-1.2 3-3.1z" fill="#ff8fab" stroke="currentColor" stroke-width="1.1" stroke-linejoin="round"/></svg>
+        Con vida
+      </button>
+      <button class="modo" data-m="original" type="button" aria-pressed="false"><img id="modoMini" alt="">Original</button>
+    </div>
+    <div class="fotos" id="fotos" hidden></div>
+  </div>
+</div>
+
+<script src="datos-galeria.js"></script>
+<script src="kit.js"></script>
+<script>
+{
+  const D = Array.isArray(window.DIBUJOS) ? window.DIBUJOS : [];
+  const $ = id => document.getElementById(id);
+  const pared = $('pared'), visor = $('visor'), hoja = $('hoja'), escena = $('escena');
+  const vid = $('vid'), foto = $('foto'), tocar = $('tocar'), aviso = $('aviso');
+  const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+  const local = s => { const p = String(s || '').split('-').map(Number); return p.length === 3 ? new Date(p[0], p[1] - 1, p[2]) : null; };
+  const fecha = s => { const f = local(s); return f ? f.getDate() + ' de ' + MESES[f.getMonth()] + ' de ' + f.getFullYear() : ''; };
+  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  let actual = -1, modo = 'vida', fotoIdx = 0, vigia = null;
+
+  /* ---- pared ---- */
+  $('cuantos').textContent = D.length === 1 ? '1 dibujo' : D.length + ' dibujos';
+  if (!D.length){ const p = document.createElement('p'); p.className = 'vacio'; p.textContent = 'Aquí van a aparecer tus dibujos'; pared.appendChild(p); }
+  D.forEach((d, i) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'obra'; b.setAttribute('aria-label', d.titulo || 'Dibujo');
+    b.style.setProperty('--r', (i % 3 === 0 ? -2.4 : i % 3 === 1 ? 2.1 : -1.2) + 'deg');
+    const img = document.createElement('img'); img.src = d.mini || d.cartel || ''; img.alt = ''; img.loading = i > 5 ? 'lazy' : 'eager';
+    const t = document.createElement('b'); t.textContent = d.titulo || '';
+    const f = document.createElement('span'); f.textContent = fecha(d.fecha);
+    b.append(img, t, f);
+    const fd = local(d.fecha);
+    if (fd && (hoy - fd) / 864e5 <= 7){ const n = document.createElement('i'); n.className = 'nuevo'; n.textContent = '¡Nuevo!'; b.appendChild(n); }
+    b.addEventListener('click', () => abre(i));
+    pared.appendChild(b);
+  });
+
+  /* ---- visor ---- */
+  function brillo(){ [880, 1175, 1568].forEach((f, k) => setTimeout(() => Kit.tono(f, .18), k * 90)); }
+  function abre(i){
+    actual = i; const d = D[i];
+    $('vtitulo').textContent = d.titulo || ''; $('vfecha').textContent = fecha(d.fecha);
+    $('modoMini').src = (d.originales && d.originales[0]) || '';
+    $('ant').hidden = $('sig').hidden = D.length < 2;
+    visor.hidden = false; fotoIdx = 0;
+    ponModo('vida');
+    Kit.decir(d.voz || d.titulo || '');
+    brillo();
+    setTimeout(() => Kit.estrellas(hoja, 10), 60);
+  }
+  function cierra(){
+    visor.hidden = true; actual = -1; clearTimeout(vigia);
+    try { vid.pause(); } catch (e) {}
+    try { speechSynthesis.cancel(); } catch (e) {}
+  }
+  function ponModo(m){
+    modo = m; const d = D[actual]; if (!d) return;
+    document.querySelectorAll('.modo').forEach(b => { const on = b.dataset.m === m; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    aviso.hidden = true;
+    if (m === 'vida'){
+      foto.hidden = true; vid.hidden = false; $('fotos').hidden = true;
+      cargaVideo(d);
+    } else {
+      clearTimeout(vigia); tocar.hidden = true;
+      try { vid.pause(); } catch (e) {}
+      vid.hidden = true; foto.hidden = false;
+      pintaFotos(d); muestraFoto();
+    }
+    ajusta();
+  }
+
+  /* El video se pide directo; si el navegador no lo puede abrir así, se baja completo y se reproduce desde la memoria */
+  function cargaVideo(d){
+    tocar.hidden = true;
+    if (vid.dataset.url !== d.vida){
+      vid.dataset.url = d.vida || ''; vid.dataset.blob = '';
+      if (d.cartel) vid.poster = d.cartel; else vid.removeAttribute('poster');
+      vid.src = d.vida || '';
+    }
+    reproduce();
+    clearTimeout(vigia);
+    vigia = setTimeout(() => { if (modo === 'vida' && vid.readyState < 3) porMemoria(); }, 5000);
+  }
+  function reproduce(){
+    let p; try { p = vid.play(); } catch (e) {}
+    if (p && p.catch) p.catch(() => { if (modo === 'vida') tocar.hidden = false; });
+  }
+  function porMemoria(){
+    const url = vid.dataset.url;
+    if (!url || vid.dataset.blob === url) return;
+    vid.dataset.blob = url;
+    fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(b => {
+      if (vid.dataset.url !== url) return;
+      vid.src = URL.createObjectURL(b); reproduce();
+    }).catch(() => { if (modo === 'vida') aviso.hidden = false; });
+  }
+  vid.addEventListener('error', porMemoria);
+  vid.addEventListener('playing', () => { tocar.hidden = true; aviso.hidden = true; });
+  vid.addEventListener('loadedmetadata', ajusta);
+  tocar.addEventListener('click', e => { e.stopPropagation(); tocar.hidden = true; reproduce(); });
+
+  function pintaFotos(d){
+    const caja = $('fotos'); caja.innerHTML = '';
+    const lista = d.originales || [];
+    caja.hidden = lista.length < 2;
+    lista.forEach((src, k) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = k === fotoIdx ? 'on' : '';
+      b.setAttribute('aria-label', 'Foto ' + (k + 1));
+      const im = document.createElement('img'); im.src = src; im.alt = '';
+      b.appendChild(im);
+      b.addEventListener('click', () => { fotoIdx = k; caja.querySelectorAll('button').forEach((x, j) => x.classList.toggle('on', j === k)); muestraFoto(); });
+      caja.appendChild(b);
+    });
+  }
+  function muestraFoto(){
+    const d = D[actual]; if (!d) return;
+    const src = (d.originales || [])[fotoIdx] || '';
+    if (foto.getAttribute('src') !== src) foto.src = src;
+    if (foto.complete) ajusta();
+  }
+  foto.addEventListener('load', ajusta);
+
+  /* La hoja blanca toma la forma del dibujo y cabe en la pantalla */
+  function ajusta(){
+    if (visor.hidden) return;
+    const d = D[actual]; if (!d) return;
+    let ar = (d.ancho && d.alto) ? d.ancho / d.alto : 0.7;
+    if (modo === 'vida' && vid.videoWidth) ar = vid.videoWidth / vid.videoHeight;
+    if (modo === 'original' && foto.naturalWidth) ar = foto.naturalWidth / foto.naturalHeight;
+    const r = escena.getBoundingClientRect();
+    const margen = D.length > 1 ? 112 : 0;
+    const w = Math.max(60, Math.min(r.width - margen, r.height * ar));
+    hoja.style.width = w + 'px'; hoja.style.height = (w / ar) + 'px';
+  }
+  addEventListener('resize', ajusta);
+
+  function mueve(k){ if (D.length < 2) return; abre((actual + k + D.length) % D.length); }
+  $('atras').addEventListener('click', cierra);
+  $('ant').addEventListener('click', () => mueve(-1));
+  $('sig').addEventListener('click', () => mueve(1));
+  document.querySelectorAll('.modo').forEach(b => b.addEventListener('click', () => { if (b.dataset.m !== modo) ponModo(b.dataset.m); }));
+  hoja.addEventListener('click', () => { const d = D[actual]; if (!d) return; Kit.decir(d.voz || d.titulo || ''); brillo(); if (modo === 'vida' && vid.paused) reproduce(); });
+
+  let x0 = null;
+  escena.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  escena.addEventListener('touchend', e => {
+    if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 70) mueve(dx < 0 ? 1 : -1);
+  });
+  addEventListener('keydown', e => {
+    if (visor.hidden) return;
+    if (e.key === 'Escape') cierra();
+    else if (e.key === 'ArrowRight') mueve(1);
+    else if (e.key === 'ArrowLeft') mueve(-1);
+  });
+}
+</script>
+</body>
+</html>

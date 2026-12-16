@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Mi león</title>
+<meta name="claude:search" content="Un león de peluche recortado de fotos reales que cobra vida en una sabana ilustrada. En Jugar camina, salta, ruge, baila, mueve la cola y se duerme; en Salta obstáculos corre y se toca la pantalla para que brinque rocas, troncos y charcos mientras cuenta en voz alta. Juego infantil tipo mascota virtual y carrera de saltos.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@700&family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<style>
+/* Layout: barra arriba (Jugar / Salta obstáculos), escena del león y, en Jugar, los botones de acciones
+   (abajo en vertical, a la derecha en horizontal). En Salta obstáculos la escena ocupa todo y se toca para saltar.
+   El león son fotos recortadas en leon/: de frente (ojos y boca aparte), tres cuartos y de lado (patas y cola sueltas). */
+:root{--fondo:#ffe9b8;--cafe:#5a3716}
+.app{grid-template-rows:auto minmax(0,1fr)}
+.dato{font-weight:800;font-size:clamp(14px,4.2vh,17px);background:var(--papel);border-radius:999px;padding:2px 12px;white-space:nowrap}
+.modo{display:flex;gap:4px}
+#mudo{flex:none;width:40px;height:40px;border-radius:50%;background:var(--papel);display:grid;place-items:center;box-shadow:0 3px 0 rgba(31,42,85,.14)}
+#mudo svg{width:22px;height:22px;fill:none;stroke:var(--tinta);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.zona{min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:1.2vh}
+.zona.salta{grid-template-rows:minmax(0,1fr)}
+.zona.salta .bar{display:none}
+@media (orientation:landscape){.zona{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr)}.zona.salta{grid-template-columns:minmax(0,1fr)}}
+@media (orientation:portrait){#niveles>span{display:none}.barra{gap:6px 8px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="barra">
+    <h1>Mi león</h1>
+    <div class="modo" role="group" aria-label="Modo">
+      <button class="chip on" type="button" data-m="jugar">Jugar</button>
+      <button class="chip" type="button" data-m="salta">Salta obstáculos</button>
+    </div>
+    <div class="niveles" id="niveles" hidden></div>
+    <span class="dato" id="cuenta" hidden>0 / 8</span>
+    <span class="dato" id="estr" hidden>★ 0</span>
+    <button id="mudo" type="button" aria-label="Quitar el sonido"><svg viewBox="0 0 24 24" id="mudoIco"></svg></button>
+  </header>
+
+<style>
+.stage{position:relative;min-height:0;overflow:hidden;border-radius:22px;box-shadow:var(--sombra);background:linear-gradient(#5fbdf0 0%,#9fd6ee 42%,#ffe3a0 80%);cursor:pointer;touch-action:none}
+.stage>*{position:absolute}
+.sun{right:7%;top:9%;width:clamp(56px,13vmin,130px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fff6b8 0 38%,#ffd23f 39% 56%,rgba(255,210,63,.35) 57% 70%,transparent 71%);animation:gira 40s linear infinite;transition:opacity 1.2s}
+.sun::before{content:'';position:absolute;inset:-28%;border-radius:50%;background:repeating-conic-gradient(rgba(255,214,80,.55) 0 8deg,transparent 8deg 30deg);-webkit-mask:radial-gradient(circle,transparent 0 42%,#000 43% 70%,transparent 71%);mask:radial-gradient(circle,transparent 0 42%,#000 43% 70%,transparent 71%)}
+@keyframes gira{to{rotate:360deg}}
+.noche{inset:0;background:linear-gradient(#0a1432,#1d2f66 62%,#34477f);opacity:0;transition:opacity 1.2s}
+.astro{width:3px;height:3px;border-radius:50%;background:#fff;opacity:0;transition:opacity 1.2s}
+.night .astro{opacity:1;animation:titila 2.4s ease-in-out infinite}
+@keyframes titila{50%{opacity:.25}}
+.luna{right:10%;top:9%;width:clamp(40px,9vmin,86px);aspect-ratio:1;border-radius:50%;box-shadow:clamp(9px,2vmin,19px) calc(-1*clamp(5px,1vmin,9px)) 0 0 #fff2c4;opacity:0;transition:opacity 1.2s;rotate:-20deg}
+.night .noche,.night .luna{opacity:1}
+.night .sun{opacity:0}
+.nube{width:clamp(100px,24vmin,220px);top:var(--t);left:-30%;opacity:.95;animation:viaja var(--d) linear infinite;animation-delay:var(--dl);transition:opacity 1.2s}
+.night .nube{opacity:.25}
+@keyframes viaja{to{translate:calc(100vw + 60vmin) 0}}
+.par{left:0;bottom:15%;width:200%;height:42%;will-change:transform}
+.par svg{width:100%;height:100%;display:block}
+.arbol{left:6%;bottom:19%;width:clamp(110px,28vmin,260px);will-change:transform}
+.suelo{left:0;right:0;bottom:0;height:20%;background:radial-gradient(ellipse 60% 50% at 50% 38%,#f3d48a,transparent 70%),linear-gradient(#d9b25a,#c39443 70%,#b5863a)}
+.suelo::before{content:'';position:absolute;left:0;right:0;top:-14px;height:18px;background:radial-gradient(ellipse 14px 16px at 12px 100%,#cfa94f 98%,transparent) var(--gx,0px) 0/24px 18px repeat-x}
+.pasto{left:0;bottom:1%;width:200%;height:11%;pointer-events:none;will-change:transform}
+.pasto svg{width:100%;height:100%;display:block}
+.oscuro{inset:0;background:rgba(9,16,46,.5);opacity:0;transition:opacity 1.2s;pointer-events:none}
+.night .oscuro{opacity:1}
+#obs{inset:0;pointer-events:none}
+.ob,.est,.meta{position:absolute;left:0;top:0;will-change:transform}
+.ob svg,.est svg,.meta svg{width:100%;height:100%;display:block;overflow:visible}
+.ob.golpe svg{animation:golpe .9s ease-out forwards;transform-origin:50% 100%}
+@keyframes golpe{to{transform:translate(40%,-160%) rotate(70deg);opacity:0}}
+.est.toma svg{animation:toma .4s ease-out forwards}
+.est.sil{display:grid;place-items:center;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #ffd23f,0 4px 0 rgba(60,30,0,.2);
+  font-family:"Andika","Baloo 2",sans-serif;font-weight:700;color:#1f2a55;line-height:1}
+.est.sil.toma{animation:toma .4s ease-out forwards}
+.est.sil.mal{animation:toma .4s ease-out forwards;background:#ffe3e3}
+#estr .ya{color:#2b8a3e}
+#estr .no{opacity:.45}
+#estr .e{margin-right:4px}
+@keyframes toma{to{transform:scale(1.9);opacity:0}}
+.sombra{left:0;top:0;width:0;height:0}
+.sombra i{position:absolute;left:calc(var(--L)*-.33);top:calc(var(--L)*-.05);width:calc(var(--L)*.66);height:calc(var(--L)*.1);border-radius:50%;background:radial-gradient(closest-side,rgba(70,40,10,.42),rgba(70,40,10,0))}
+#leon{left:0;top:0;width:0;height:0;will-change:transform;transition:filter 1.2s}
+.night #leon{filter:brightness(.8) saturate(.85)}
+#pose{position:absolute;left:0;top:0;width:0;height:0;transform-origin:0 0;will-change:transform}
+.v{position:absolute;left:0;top:0;opacity:0;transition:opacity .12s;pointer-events:none}
+.v.on{opacity:1;pointer-events:auto}
+.v img{position:absolute;left:0;top:0;width:100%;height:100%;display:block;-webkit-user-drag:none}
+#vSide{width:0;height:0;transform-origin:0 0}
+#vSideIn{position:absolute;left:0;top:0}
+#vSideIn img{will-change:transform}
+.ov{opacity:0}
+.globo{left:0;top:0;z-index:5;background:#fff;color:var(--cafe);font-weight:800;font-size:clamp(20px,5vw,30px);line-height:1.1;padding:8px 16px 10px;border-radius:20px;box-shadow:0 5px 0 rgba(60,30,0,.18);width:max-content;max-width:min(78%,440px);text-align:center;opacity:0;pointer-events:none;transition:opacity .15s}
+.globo::after{content:'';position:absolute;left:var(--tx,50%);bottom:-13px;border:13px solid transparent;border-top-color:#fff;border-bottom:0;translate:-50% 0}
+.globo.on{opacity:1}
+.globo.grr{color:#c92a2a;font-size:clamp(30px,8vw,54px)}
+.globo.num{font-size:clamp(34px,9vw,60px);color:#2b8a3e;padding:4px 22px 6px}
+#fx{inset:0;pointer-events:none;z-index:6}
+.p{position:absolute;left:0;top:0;width:var(--s,34px);height:var(--s,34px);display:grid;place-items:center;font:800 var(--s,34px)/1 'Baloo 2',sans-serif;color:#fff;animation:sube var(--du,1.6s) ease-out forwards;text-shadow:0 2px 0 rgba(10,20,60,.35)}
+.p svg{width:100%;height:100%}
+@keyframes sube{from{transform:translate(var(--x0),var(--y0)) scale(.3);opacity:0}15%{opacity:1}to{transform:translate(calc(var(--x0) + var(--dx)),calc(var(--y0) - var(--dy))) scale(1) rotate(var(--r));opacity:0}}
+.aviso{inset:0;z-index:8;display:grid;place-items:center;align-content:center;gap:12px;padding:16px;background:rgba(8,14,40,.32);text-align:center;transition:opacity .3s}
+.aviso[hidden]{display:none}
+.aviso p{color:#fff;font-weight:800;font-size:clamp(18px,4.6vh,26px);line-height:1.15;text-shadow:0 2px 0 rgba(0,0,0,.35);max-width:22em}
+.grande{display:flex;align-items:center;gap:10px;border-radius:999px;background:var(--sol);color:var(--cafe);font-weight:800;font-size:clamp(22px,6vh,34px);line-height:1;padding:16px 26px;box-shadow:0 7px 0 #c48a00;animation:pulso 1.4s ease-in-out infinite}
+.grande svg{width:1.2em;height:1.2em}
+.grande[disabled]{opacity:.7;animation:none}
+</style>
+  <main class="zona" id="zona">
+    <div class="stage night" id="stage" aria-label="Escena con el león">
+      <div class="sun"></div>
+      <div class="noche"></div>
+      <div id="astros" style="inset:0"></div>
+      <div class="luna"></div>
+      <svg class="nube" style="--t:12%;--d:70s;--dl:-20s" viewBox="0 0 220 90" aria-hidden="true"><path fill="#fff" d="M30 80c-17 0-28-11-28-24s12-24 27-23c3-16 18-28 36-28 15 0 28 8 34 20 5-3 11-5 18-5 18 0 32 12 34 28 4-1 7-2 11-2 17 0 30 11 30 25s-12 9-29 9z"/></svg>
+      <svg class="nube" style="--t:28%;--d:95s;--dl:-62s;width:clamp(76px,17vmin,150px)" viewBox="0 0 220 90" aria-hidden="true"><path fill="#fff" d="M30 80c-17 0-28-11-28-24s12-24 27-23c3-16 18-28 36-28 15 0 28 8 34 20 5-3 11-5 18-5 18 0 32 12 34 28 4-1 7-2 11-2 17 0 30 11 30 25s-12 9-29 9z"/></svg>
+      <div class="par" id="lejos"><svg viewBox="0 0 2000 300" preserveAspectRatio="none" aria-hidden="true"><path id="cerroA" fill="#f4cd7c" d="M0 160C90 120 220 100 330 120S560 175 680 150 910 200 1000 160V300H0z"/><use href="#cerroA" x="1000"/></svg></div>
+      <div class="par" id="medio"><svg viewBox="0 0 2000 300" preserveAspectRatio="none" aria-hidden="true"><path id="cerroB" fill="#e7ae55" d="M0 240C80 215 190 195 300 205S520 255 650 240 920 265 1000 240V300H0z"/><use href="#cerroB" x="1000"/></svg></div>
+      <svg class="arbol" id="arbol" viewBox="0 0 200 170" aria-hidden="true">
+        <path fill="#7a5530" d="M96 170l4-70-30-30 6-4 28 26 20-36 7 3-22 44 2 67z"/>
+        <path fill="#6f8a34" d="M20 62c-14-2-18-14-6-20 6-14 30-18 44-10 10-14 40-16 52-6 14-10 44-8 52 6 18-2 30 12 20 24 4 10-10 16-24 14-14 8-40 6-50-2-14 6-36 6-46-2-16 4-38 2-42-4z"/>
+      </svg>
+      <div class="suelo" id="suelo"></div>
+      <div class="pasto" id="pasto"><svg viewBox="0 0 2000 60" preserveAspectRatio="none" aria-hidden="true"><g id="mata">
+        <g fill="#b98f37"><path d="M40 60l8-38 6 38zM52 60l14-30v30zM420 60l7-40 7 40zM434 60l14-28v28zM700 60l5-26 6 26z"/></g>
+        <g fill="#9c7a2d"><path d="M260 60l9-34 6 34zM274 60l12-24v24zM900 60l6-30 6 30z"/></g>
+        <g fill="#a4875a"><ellipse cx="150" cy="54" rx="9" ry="5"/><ellipse cx="560" cy="56" rx="6" ry="4"/><ellipse cx="820" cy="55" rx="8" ry="4"/></g>
+      </g><use href="#mata" x="1000"/></svg></div>
+      <div class="oscuro"></div>
+      <div id="obs"></div>
+      <div class="sombra" id="sombra"><i></i></div>
+      <div id="leon" role="img" aria-label="El león de peluche">
+        <div id="pose">
+          <div class="v on" id="vFront">
+            <img src="leon/frente.webp" alt="">
+            <img class="ov" id="ojosC" src="leon/frente_ojos_cerrados.webp" alt="">
+            <img class="ov" id="ojosF" src="leon/frente_ojos_felices.webp" alt="">
+            <img class="ov" id="boca" src="leon/frente_boca.webp" alt="">
+          </div>
+          <div class="v" id="vTcR"><img src="leon/tres_cuartos_der.webp" alt=""></div>
+          <div class="v" id="vTcL"><img src="leon/tres_cuartos_izq.webp" alt=""></div>
+          <div class="v" id="vSide"><div id="vSideIn">
+            <img id="ptl" src="leon/lado_pata_tras_lejos.webp" alt="">
+            <img id="pdl" src="leon/lado_pata_del_lejos.webp" alt="">
+            <img id="cola" src="leon/lado_cola.webp" alt="">
+            <img id="pt" src="leon/lado_pata_tras.webp" alt="">
+            <img id="pd" src="leon/lado_pata_del.webp" alt="">
+            <img src="leon/lado_cuerpo.webp" alt="">
+          </div></div>
+        </div>
+      </div>
+      <div class="globo" id="globo" aria-live="polite"></div>
+      <div id="fx"></div>
+      <div class="aviso" id="despierta">
+        <button class="grande" type="button" id="go" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="#e8590c"/><g stroke="#e8590c" stroke-width="2.4" stroke-linecap="round"><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></g></svg><span id="goTxt">Cargando…</span></button>
+      </div>
+      <div class="aviso" id="correr" hidden>
+        <p>Toca la pantalla para que el león salte.<br>Dos toques: ¡salto doble!</p>
+        <button class="grande" type="button" id="corre"><svg viewBox="0 0 24 24" aria-hidden="true" fill="#e8590c"><ellipse cx="12" cy="16.2" rx="5.2" ry="4.4"/><circle cx="5.6" cy="9.8" r="2.3"/><circle cx="9.6" cy="5.8" r="2.3"/><circle cx="14.4" cy="5.8" r="2.3"/><circle cx="18.4" cy="9.8" r="2.3"/></svg>¡A correr!</button>
+      </div>
+    </div>
+
+<style>
+.bar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.2vh}
+.b{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border-radius:18px;background:var(--c);color:#fff;font:700 clamp(16px,2.6vh,22px)/1 'Andika','Baloo 2',sans-serif;min-height:66px;padding:8px 4px;box-shadow:0 5px 0 rgba(0,0,0,.28);transition:opacity .2s,transform .08s}
+.b svg{flex:none;width:28px;height:28px;fill:#fff}
+.b:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.28)}
+.b.on{outline:4px solid #fff3b0;outline-offset:-4px}
+.ocupado .b:not(.on){opacity:.72}
+@media (orientation:landscape){.bar{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);width:min(250px,30vw)}.b{min-height:0;font-size:clamp(15px,3.6vh,21px)}}
+</style>
+    <nav class="bar" id="bar" aria-label="Qué hace el león">
+      <button class="b" type="button" data-a="caminar" style="--c:#2b8a3e"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="16.2" rx="5.2" ry="4.4"/><circle cx="5.6" cy="9.8" r="2.3"/><circle cx="9.6" cy="5.8" r="2.3"/><circle cx="14.4" cy="5.8" r="2.3"/><circle cx="18.4" cy="9.8" r="2.3"/></svg>Caminar</button>
+      <button class="b" type="button" data-a="saltar" style="--c:#1971c2"><svg viewBox="0 0 24 24"><path d="M12 2.5l7 8h-4.5v6h-5v-6H5z"/><rect x="5" y="19" width="14" height="2.6" rx="1.3"/></svg>Saltar</button>
+      <button class="b" type="button" data-a="rugir" style="--c:#c92a2a"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3.2"/><path d="M11 6.5a8 8 0 010 11l-1.8-1.6a5.6 5.6 0 000-7.8zM15 3.3a12.4 12.4 0 010 17.4l-1.8-1.6a10 10 0 000-14.2z"/></svg>Rugir</button>
+      <button class="b" type="button" data-a="bailar" style="--c:#c2255c"><svg viewBox="0 0 24 24"><path d="M9 4.5l11-2.5v13.2a3.3 3.3 0 11-2.2-3.1V6.7L11.2 8.2v9.6A3.3 3.3 0 119 14.7z"/></svg>Bailar</button>
+      <button class="b" type="button" data-a="cola" style="--c:#e8590c"><svg viewBox="0 0 24 24"><path d="M3 20c5 1 10-1 11-6 .7-3.6-2-6-4.6-4.8-2 .9-1.6 4 .8 4.2" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><path d="M15.5 4.2c2.4-1.6 5.6-.6 6 2 .5 2.9-2.3 5-5 3.8-2-.9-2.6-3.6-1-5.8z"/></svg>Cola</button>
+      <button class="b" type="button" data-a="dormir" style="--c:#3b3a8f"><svg viewBox="0 0 24 24"><path d="M14.5 3.2A8.6 8.6 0 1020.8 15a7 7 0 01-6.3-11.8z"/><path d="M16 4h4.6l-4.4 5h4.6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Dormir</button>
+    </nav>
+  </main>
+</div>
+
+<script src="kit.js"></script>
+<script>
+{
+const K = Kit, $ = s => document.querySelector(s);
+const stage = $('#stage'), zona = $('#zona'), leon = $('#leon'), pose = $('#pose'), sombra = $('#sombra'), globo = $('#globo'), fx = $('#fx'), bar = $('#bar'), obsL = $('#obs');
+const V = { front: $('#vFront'), side: $('#vSide'), tcR: $('#vTcR'), tcL: $('#vTcL') };
+const sideIn = $('#vSideIn');
+const P = { cola: $('#cola'), pt: $('#pt'), pd: $('#pd'), ptl: $('#ptl'), pdl: $('#pdl') };
+const ojosC = $('#ojosC'), ojosF = $('#ojosF'), boca = $('#boca');
+const lejos = $('#lejos'), medio = $('#medio'), arbol = $('#arbol'), suelo = $('#suelo'), pasto = $('#pasto');
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* Medidas de cada vista en unidades de L (ancho de la vista de lado): w,h tamaño; ax,by punto de los pies; head = cabeza */
+const G = {
+  side:  { w: 1,     h: 0.760, ax: 0.50, by: 0.955, head: [0.31, -0.70] },
+  front: { w: 0.698, h: 0.700, ax: 0.46, by: 0.964, head: [0.03, -0.67] },
+  tcR:   { w: 0.704, h: 0.700, ax: 0.52, by: 0.968, head: [0.08, -0.67] },
+  tcL:   { w: 0.766, h: 0.680, ax: 0.45, by: 0.961, head: [-0.10, -0.65] }
+};
+P.cola.style.transformOrigin = '21.1% 60.7%';
+P.pt.style.transformOrigin = P.ptl.style.transformOrigin = '33.7% 80.8%';
+P.pd.style.transformOrigin = P.pdl.style.transformOrigin = '62% 80.8%';
+
+const S = { x: 0, y: 0, sx: 1, sy: 1, rot: 0, sq: 1, view: 'front', face: 1, wb: 0, ph: 0, tailA: 9, tailF: 2.6, tailPh: 0,
+  happy: false, eyesShut: false, mouth: 0, talking: false, sleep: true, busy: false, shake: 0, aire: false };
+let W = 0, H = 0, L = 300, gy = 0, T = 0, last = performance.now(), modo = 'jugar', started = false;
+
+function layout() {
+  W = stage.clientWidth; H = stage.clientHeight; if (!W || !H) return;
+  const narrow = W < H * 1.1;
+  if (modo === 'salta') {
+    gy = H * 0.87;
+    L = Math.min(narrow ? W * 0.46 : W * 0.3, gy / 1.45, 340);
+    R.lx = Math.max(L * 0.5 + 12, W * 0.2); S.x = R.lx - W / 2;
+  } else {
+    gy = H * 0.88;
+    L = Math.min(narrow ? W * 0.84 : W * 0.58, (gy - 24) / 0.94, 560);
+    const lim = W / 2 - L * 0.42;
+    if (!walker && Math.abs(S.x) > lim) S.x = lim > 0 ? Math.sign(S.x) * lim : 0;
+  }
+  stage.style.setProperty('--L', L + 'px');
+  for (const k in G) {
+    const g = G[k], el = k === 'side' ? sideIn : V[k];
+    el.style.width = g.w * L + 'px'; el.style.height = g.h * L + 'px';
+    el.style.transform = `translate(${-g.ax * g.w * L}px, ${-g.by * g.h * L}px)`;
+  }
+}
+new ResizeObserver(layout).observe(stage);
+
+/* ---------- Tweens ---------- */
+const tweens = [];
+const EASE = { io: t => t < .5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2, out: t => 1 - (1 - t) ** 3, in: t => t * t * t, lin: t => t };
+function tw(o, vals, ms, e = 'io') {
+  return new Promise(res => {
+    const from = {}; for (const k in vals) from[k] = o[k];
+    tweens.push({ o, vals, from, ms: Math.max(1, ms), t0: performance.now(), e: EASE[e], res });
+  });
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+function stepTweens(now) {
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const w = tweens[i], t = Math.min(1, (now - w.t0) / w.ms), k = w.e(t);
+    for (const key in w.vals) w.o[key] = w.from[key] + (w.vals[key] - w.from[key]) * k;
+    if (t >= 1) { tweens.splice(i, 1); w.res(); }
+  }
+}
+function finishTweens() { for (const w of tweens.splice(0)) { for (const k in w.vals) w.o[k] = w.vals[k]; w.res(); } }
+
+/* ---------- Vistas y vueltas ---------- */
+function setView(v, face) {
+  if (v === 'side' && face) { S.face = face; V.side.style.transform = `scaleX(${face})`; }
+  for (const k in V) V[k].classList.toggle('on', k === v);
+  S.view = v;
+}
+async function swap(v, face) {
+  tw(S, { sq: 0.9 }, 90, 'out').then(() => tw(S, { sq: 1 }, 120, 'out'));
+  await wait(85); setView(v, face); await wait(95);
+}
+async function turn(target) { // 'front' | 1 | -1
+  if (target === 'front') {
+    if (S.view === 'front') return;
+    if (S.view === 'side') await swap(S.face > 0 ? 'tcR' : 'tcL');
+    await swap('front'); return;
+  }
+  if (S.view === 'side') {
+    if (S.face === target) return;
+    await tw(S, { sq: 0.06 }, 110, 'in'); setView('side', target); await tw(S, { sq: 1 }, 140, 'out'); return;
+  }
+  const mid = target > 0 ? 'tcR' : 'tcL';
+  if (S.view !== mid) { if (S.view !== 'front') await swap('front'); await swap(mid); }
+  await swap('side', target);
+}
+
+/* ---------- Caminar ---------- */
+let walker = null;
+function walkTo(x, speed = 0.6) { return new Promise(res => { walker = { to: x, speed, res }; }); }
+async function goTo(x) { if (Math.abs(x - S.x) < L * 0.05) return; await turn(x > S.x ? 1 : -1); await walkTo(x); }
+
+/* ---------- Sonidos ---------- */
+let AC = null, master = null, muted = K.lee('leon-mudo', false), noiseBuf = null, snoreNode = null;
+function audio() {
+  if (!AC) {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+    AC = new C(); master = AC.createGain(); master.gain.value = muted ? 0 : 0.9;
+    const comp = AC.createDynamicsCompressor(); master.connect(comp); comp.connect(AC.destination);
+    noiseBuf = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+  }
+  if (AC.state === 'suspended') AC.resume().catch(() => {});
+  return AC;
+}
+function env(g, t, a, peak, hold, rel) {
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a);
+  g.gain.setValueAtTime(peak, t + a + hold); g.gain.exponentialRampToValueAtTime(0.0001, t + a + hold + rel);
+}
+function osc(type, f, t, dur, peak, sweep) {
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
+  if (sweep) sweep(o.frequency, t); env(g, t, 0.01, peak, dur * 0.4, dur * 0.6);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.05); return o;
+}
+function noise(t, dur, filt, f, q, peak, fsweep) {
+  const s = AC.createBufferSource(), b = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = noiseBuf; s.loop = true; b.type = filt; b.frequency.setValueAtTime(f, t); b.Q.value = q;
+  if (fsweep) fsweep(b.frequency, t); env(g, t, 0.05, peak, dur * 0.4, dur * 0.6);
+  s.connect(b); b.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.1); return g;
+}
+const hz = m => 440 * 2 ** ((m - 69) / 12);
+const sfx = {
+  pop() { if (!audio()) return; const t = AC.currentTime; osc('sine', 520, t, 0.09, 0.25, (p, t) => p.exponentialRampToValueAtTime(980, t + 0.06)); },
+  step(v = 0.07) { if (!audio()) return; const t = AC.currentTime; osc('sine', 150, t, 0.07, v, (p, t) => p.exponentialRampToValueAtTime(80, t + 0.06)); },
+  boing() {
+    if (!audio()) return; const t = AC.currentTime;
+    const o = osc('sine', 160, t, 0.42, 0.35, (p, t) => { p.exponentialRampToValueAtTime(620, t + 0.12); p.exponentialRampToValueAtTime(260, t + 0.4); });
+    const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = 28; lg.gain.value = 26; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + 0.45);
+  },
+  hop(f = 300) { if (!audio()) return; const t = AC.currentTime; osc('sine', f, t, 0.18, 0.28, (p, t) => p.exponentialRampToValueAtTime(f * 2.4, t + 0.15)); },
+  ding() { if (!audio()) return; const t = AC.currentTime; osc('triangle', 1319, t, 0.1, 0.18); osc('triangle', 1760, t + 0.08, 0.22, 0.18); },
+  bonk() { if (!audio()) return; const t = AC.currentTime; osc('square', 190, t, 0.16, 0.12, (p, t) => p.exponentialRampToValueAtTime(85, t + 0.15)); noise(t, 0.12, 'lowpass', 500, 0.8, 0.35); },
+  splash() { if (!audio()) return; const t = AC.currentTime; noise(t, 0.45, 'bandpass', 2400, 0.8, 0.5, (p, t) => p.exponentialRampToValueAtTime(700, t + 0.4)); },
+  giggle() { if (!audio()) return; const t = AC.currentTime; [880, 800, 960, 840, 1020].forEach((f, i) => osc('triangle', f, t + i * 0.09, 0.08, 0.16, (p, tt) => p.exponentialRampToValueAtTime(f * 0.8, tt + 0.07))); },
+  yawn() { if (!audio()) return; const t = AC.currentTime; const o = osc('triangle', 440, t, 1.0, 0.16, (p, t) => p.exponentialRampToValueAtTime(210, t + 0.95)); const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = 7; lg.gain.value = 12; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + 1.05); },
+  roar() {
+    if (!audio()) return; const t = AC.currentTime, d = 1.25;
+    noise(t, d, 'bandpass', 320, 1.1, 0.9, (p, t) => { p.exponentialRampToValueAtTime(760, t + 0.3); p.exponentialRampToValueAtTime(260, t + d); });
+    const o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain(), trem = AC.createGain(), l = AC.createOscillator(), lg = AC.createGain();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(70, t + d);
+    f.type = 'lowpass'; f.frequency.value = 650; env(g, t, 0.1, 0.55, d * 0.45, d * 0.55);
+    l.frequency.value = 27; lg.gain.value = 0.45; trem.gain.value = 0.55; l.connect(lg); lg.connect(trem.gain);
+    o.connect(f); f.connect(trem); trem.connect(g); g.connect(master); o.start(t); l.start(t); o.stop(t + d + 0.1); l.stop(t + d + 0.1);
+  },
+  snore(on) {
+    if (snoreNode) { clearInterval(snoreNode); snoreNode = null; }
+    if (!on || !audio()) return;
+    const one = () => { const t = AC.currentTime; noise(t, 1.3, 'lowpass', 380, 0.7, 0.10); osc('sine', 72, t + 0.4, 0.6, 0.05); };
+    one(); snoreNode = setInterval(one, 3300);
+  },
+  music(beat, n) {
+    if (!audio()) return; const t0 = AC.currentTime + 0.05;
+    const mel = [72, 76, 79, 76, 77, 81, 79, 76, 74, 71, 72, 79, 76, 79, 84, 79];
+    const bas = [48, 48, 43, 43, 41, 41, 48, 48, 43, 43, 48, 48, 45, 45, 43, 48];
+    for (let i = 0; i < n; i++) {
+      const t = t0 + i * beat;
+      osc('triangle', hz(mel[i % 16]), t, beat * 0.8, 0.13);
+      osc('square', hz(bas[i % 16]), t, beat * 0.35, 0.035);
+      noise(t + beat / 2, 0.05, 'highpass', 6000, 0.7, 0.05);
+    }
+  },
+  fanfarria() { if (!audio()) return; const t = AC.currentTime; [72, 76, 79, 84, 79, 84].forEach((m, i) => osc('triangle', hz(m), t + i * 0.12, i > 3 ? 0.4 : 0.14, 0.16)); },
+  cuenta(m) { if (!audio()) return; osc('sine', hz(m), AC.currentTime, 0.22, 0.2); }
+};
+
+/* ---------- Voz del león ---------- */
+let voice = null;
+function pickVoice() {
+  const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+  voice = vs.find(v => /es[-_]MX/i.test(v.lang)) || vs.find(v => /es[-_](US|419)/i.test(v.lang)) || vs.find(v => /^es/i.test(v.lang)) || null;
+}
+if (window.speechSynthesis) { pickVoice(); try { speechSynthesis.addEventListener('voiceschanged', pickVoice); } catch (e) {} }
+let bubbleTimer = 0, bubbleW = 0, bubbleH = 0;
+function bubble(text, ms, cls) {
+  globo.textContent = text; globo.className = 'globo on' + (cls ? ' ' + cls : '');
+  bubbleW = globo.offsetWidth; bubbleH = globo.offsetHeight;
+  clearTimeout(bubbleTimer); if (ms) bubbleTimer = setTimeout(() => globo.classList.remove('on'), ms);
+}
+function habla(text) {
+  if (muted || !window.speechSynthesis) return false;
+  try {
+    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text.replace(/[¡!¿]/g, ''));
+    u.lang = voice ? voice.lang : 'es-MX'; if (voice) u.voice = voice;
+    u.pitch = 1.35; u.rate = 1.02; speechSynthesis.speak(u); return u;
+  } catch (e) { return false; }
+}
+function say(text, opts = {}) {
+  bubble(text, 0, opts.cls);
+  return new Promise(res => {
+    let done = false;
+    const est = 600 + text.length * 70;
+    const finish = () => { if (done) return; done = true; S.talking = false; bubbleTimer = setTimeout(() => globo.classList.remove('on'), 700); res(); };
+    S.talking = !opts.quiet;
+    const u = habla(text);
+    if (u) { u.onend = finish; u.onerror = finish; setTimeout(finish, est + 2500); } else setTimeout(finish, est);
+  });
+}
+function unlockVoice() { try { if (window.speechSynthesis) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); } } catch (e) {} }
+
+/* ---------- Partículas ---------- */
+const SVG = {
+  heart: '<svg viewBox="0 0 24 24"><path fill="#ff4f7b" d="M12 21s-7.6-4.6-9.6-9.4C.9 7.9 3.5 4.4 7 4.4c2 0 3.7 1.1 5 3 1.3-1.9 3-3 5-3 3.5 0 6.1 3.5 4.6 7.2C19.6 16.4 12 21 12 21z"/></svg>',
+  note: '<svg viewBox="0 0 24 24"><path fill="#7048e8" d="M9 4.5l11-2.5v13.2a3.3 3.3 0 11-2.2-3.1V6.7L11.2 8.2v9.6A3.3 3.3 0 119 14.7z"/></svg>',
+  star: '<svg viewBox="0 0 24 24"><path fill="#ffd43b" stroke="#e8a400" stroke-width="1.2" stroke-linejoin="round" d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7.1L12 17.3 5.8 21l1.6-7.1L2 9.2l7.1-.6z"/></svg>',
+  drop: '<svg viewBox="0 0 24 24"><path fill="#4dabf7" d="M12 3c3 4.5 6 8 6 11.2A6 6 0 016 14.2C6 11 9 7.5 12 3z"/></svg>'
+};
+function headPos() {
+  const g = G[S.view], f = S.view === 'side' ? S.face : 1;
+  return [W / 2 + S.x + g.head[0] * f * L, gy + S.y + g.head[1] * L];
+}
+function spawn(kind, n = 1, o = {}) {
+  const [hx, hy] = o.at || headPos();
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement('div'); p.className = 'p';
+    if (kind === 'z') p.textContent = 'Z'; else p.innerHTML = SVG[kind];
+    const s = (o.size || 0.11) * L * (0.8 + Math.random() * 0.5);
+    p.style.cssText = `--s:${s}px;--x0:${hx + (Math.random() - 0.5) * L * 0.3 - s / 2}px;--y0:${hy + L * 0.12}px;--dx:${(Math.random() - 0.3) * L * 0.4}px;--dy:${L * (0.35 + Math.random() * 0.3)}px;--r:${(Math.random() - 0.5) * 50}deg;--du:${o.du || 1.6}s`;
+    fx.appendChild(p); setTimeout(() => p.remove(), (o.du || 1.6) * 1000 + 100);
+  }
+}
+
+/* ---------- Salta obstáculos: datos ---------- */
+/* Cada obstáculo: ancho y alto en unidades de L (alto = lo que hay que librar), dibujo SVG con su viewBox */
+const OB = {
+  roca:      { w: 0.32, h: 0.17, vb: '0 0 100 54', svg: '<path fill="#8d8173" d="M5 54C1 34 15 12 40 8c18-4 40 2 50 20 8 12 6 26 6 26z"/><path fill="#a59a8c" d="M14 30c6-12 18-17 30-17" stroke="#c2b8aa" stroke-width="6" stroke-linecap="round"/><path fill="#6f6559" d="M60 54c10-6 22-8 36-4v4z"/>' },
+  tronco:    { w: 0.40, h: 0.15, vb: '0 0 100 39', svg: '<rect x="8" y="2" width="90" height="35" rx="15" fill="#8b5a2b"/><path d="M30 10h40M40 20h46M28 29h36" stroke="#6b4220" stroke-width="3" stroke-linecap="round"/><ellipse cx="13" cy="19.5" rx="11" ry="17.5" fill="#d9a66b"/><ellipse cx="13" cy="19.5" rx="6" ry="10" fill="none" stroke="#a8743d" stroke-width="2.5"/>' },
+  arbusto:   { w: 0.34, h: 0.22, vb: '0 0 100 67', svg: '<circle cx="28" cy="42" r="24" fill="#6f9a2e"/><circle cx="54" cy="30" r="28" fill="#7faf36"/><circle cx="76" cy="44" r="22" fill="#6f9a2e"/><rect x="6" y="46" width="90" height="21" rx="10" fill="#668f2a"/><circle cx="40" cy="22" r="4" fill="#ff8fab"/><circle cx="66" cy="34" r="4" fill="#ffd43b"/><circle cx="24" cy="38" r="3.5" fill="#fff"/>' },
+  charco:    { w: 0.46, h: 0.05, agua: true, vb: '0 0 100 14', svg: '<ellipse cx="50" cy="8" rx="49" ry="6" fill="#4dabf7"/><ellipse cx="38" cy="6.5" rx="18" ry="2" fill="#d0ebff"/>' },
+  piedras:   { w: 0.32, h: 0.30, vb: '0 0 100 100', svg: '<path fill="#8d8173" d="M2 100C0 76 14 56 42 54c26-2 50 10 56 30l1 16z"/><path fill="#9d9183" d="M22 58C18 34 32 14 54 12c18-2 30 12 30 30 0 10-4 16-4 16z"/><path d="M32 30c4-8 12-11 20-11" stroke="#c2b8aa" stroke-width="6" stroke-linecap="round" fill="none"/>' },
+  termitero: { w: 0.24, h: 0.44, vb: '0 0 100 183', svg: '<path fill="#c47a3f" d="M4 183C10 120 26 60 42 10c4-12 14-12 18 0 14 40 20 70 18 92 8 30 16 58 18 81z"/><path fill="#a8622f" d="M60 40c6 22 8 44 6 70 6 26 12 50 14 73h16C94 160 86 132 78 102c2-22-4-44-14-66z"/><ellipse cx="40" cy="70" rx="6" ry="8" fill="#6b3a17"/><ellipse cx="56" cy="120" rx="7" ry="9" fill="#6b3a17"/><ellipse cx="30" cy="150" rx="6" ry="7" fill="#6b3a17"/>' }
+};
+/* Nivel 1 rápido · 2 más rápido y a veces dos obstáculos seguidos · 3 muy rápido · 4 atrapa sílabas para formar palabras */
+const TODOS = ['roca', 'tronco', 'arbusto', 'charco', 'piedras', 'termitero', 'termitero'];
+const NIV = {
+  1: { v: 1.35, N: 15, gap: [2.2, 3.2], tipos: TODOS, H: 0.5, T: 0.74, ayuda: 0, t: 'Rápido' },
+  2: { v: 1.6,  N: 18, gap: [2.0, 3.0], tipos: TODOS, H: 0.5, T: 0.7,  ayuda: 0, dobles: 0.25, t: 'Más rápido' },
+  3: { v: 1.85, N: 22, gap: [1.9, 2.8], tipos: TODOS, H: 0.5, T: 0.66, ayuda: 0, dobles: 0.4, t: 'Muy rápido' },
+  4: { v: 1.45, N: 16, gap: [2.3, 3.2], tipos: TODOS, H: 0.5, T: 0.74, ayuda: 0, silabas: true, t: 'Atrapa sílabas' }
+};
+/* Nivel 4: palabras de dos sílabas; arriba se ve cuál sigue */
+const PALABRAS = [['lu','na','🌙'], ['sa','po','🐸'], ['me','sa','🪑'], ['ga','to','🐱'], ['pa','to','🦆'], ['ca','sa','🏠'], ['mo','no','🐵'], ['va','ca','🐄'],
+  ['ro','sa','🌹'], ['pe','ra','🍐'], ['lo','ro','🦜'], ['da','do','🎲'], ['nu','be','☁️'], ['ma','no','✋'], ['pi','no','🌲'], ['so','pa','🍲'], ['lu','pa','🔍'], ['fo','ca','🦭']];
+const R = { on: false, nivel: K.lee('leon-nivel', 1), lx: 0, v: 0, mul: 1, dist: 0, nextAt: 0, spawned: 0, ok: 0, miss: 0, stars: 0, pal: null, k: 0, hechas: 0,
+  obs: [], st: [], meta: null, h: 0, vy: 0, g: 1, aire: false, dbl: false, far: 0, mid: 0, gro: 0, treeX: 0, fin: false };
+if (!NIV[R.nivel]) R.nivel = 1;
+
+/* ---------- Ciclo de dibujo ---------- */
+let blinkUntil = 0, nextBlink = 2, nextZ = 0, prevSin = 0, nextIdle = 8, nextHeart = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; T += dt;
+  stepTweens(now);
+  if (walker) {
+    const d = walker.to - S.x, st = Math.min(Math.abs(d), walker.speed * L * dt);
+    S.x += Math.sign(d) * st; S.ph += st / (0.36 * L) * Math.PI * 2;
+    if (Math.abs(walker.to - S.x) < 0.5) { const r = walker.res; walker = null; r(); }
+  }
+  let corre = false;
+  if (modo === 'salta') corre = mundo(dt);
+  S.wb += (((walker || corre) && !S.aire ? 1 : 0) - S.wb) * Math.min(1, dt * 9);
+  const sn = Math.sin(S.ph);
+  if ((walker || (corre && !S.aire)) && Math.sign(sn) !== Math.sign(prevSin)) sfx.step(corre ? 0.035 : 0.07);
+  prevSin = sn;
+  let la = 24 * sn * S.wb, lt = 0;
+  if (S.aire) lt = 1;
+  const air = S.airT = (S.airT || 0) + ((lt - (S.airT || 0)) * Math.min(1, dt * 14));
+  P.pt.style.transform = `rotate(${-la - 26 * air}deg)`;
+  P.pd.style.transform = `rotate(${la + 26 * air}deg)`;
+  P.ptl.style.transform = `translate(-1.3%,-1%) rotate(${la - 18 * air}deg)`;
+  P.pdl.style.transform = `translate(-1.3%,-1%) rotate(${-la + 18 * air}deg)`;
+  S.tailPh += dt * S.tailF * Math.PI * 2;
+  P.cola.style.transform = `rotate(${S.tailA * Math.sin(S.tailPh) + 7 * S.wb * Math.sin(S.ph * 0.5) - 14 * air}deg)`;
+  const bob = -Math.abs(sn) * 0.035 * L * S.wb, rock = 1.8 * sn * S.wb;
+  const br = S.sleep ? 0.03 * Math.sin(T * 1.9) : 0.012 * Math.sin(T * 2.4);
+  if (!S.sleep && T > nextBlink) { blinkUntil = T + 0.14; nextBlink = T + 2 + Math.random() * 3.5; }
+  const shut = S.sleep || S.eyesShut || (!S.happy && T < blinkUntil);
+  ojosC.style.opacity = shut ? 1 : 0;
+  ojosF.style.opacity = !shut && S.happy ? 1 : 0;
+  boca.style.opacity = (S.mouth > 0.5 || (S.talking && Math.floor(T * 8) % 2 === 0)) ? 1 : 0;
+  const shk = S.shake ? S.shake * Math.sin(T * 75) : 0;
+  pose.style.transform = `rotate(${S.rot + rock + shk - 8 * air * Math.sign(R.vy || 0)}deg) scale(${S.sx * S.sq * (1 - br * 0.4)}, ${S.sy * (1 + br)})`;
+  leon.style.transform = `translate3d(${W / 2 + S.x}px, ${gy + S.y + bob}px, 0)`;
+  const k = 1 - Math.min(0.55, -S.y / (0.55 * L));
+  sombra.style.transform = `translate3d(${W / 2 + S.x}px, ${gy}px, 0) scale(${k})`;
+  sombra.style.opacity = 0.4 + 0.6 * k;
+  if (globo.classList.contains('on')) {
+    const [hx, hy] = headPos();
+    const bx = Math.max(bubbleW / 2 + 8, Math.min(W - bubbleW / 2 - 8, hx));
+    const by = Math.max(bubbleH + 8, hy - L * 0.04);
+    globo.style.transform = `translate3d(${bx}px, ${by}px, 0) translate(-50%, -100%)`;
+    globo.style.setProperty('--tx', Math.max(18, Math.min(bubbleW - 18, bubbleW / 2 + hx - bx)) + 'px');
+  }
+  if (S.sleep && T > nextZ) { spawn('z', 1, { size: 0.09, du: 2.2 }); nextZ = T + 1.2; }
+  if (S.tailA > 20 && T > nextHeart) { spawn('heart', 1); nextHeart = T + 0.35; }
+  if (modo === 'jugar' && started && !S.busy && !S.sleep && T > nextIdle) { nextIdle = T + 7 + Math.random() * 7; idle(); }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- Salta obstáculos: mundo ---------- */
+function ponObjeto(o, alto) { o.el.style.transform = `translate3d(${o.x}px, ${gy - (o.y || 0) * L - alto}px, 0)`; }
+function mundo(dt) {
+  const nv = NIV[R.nivel], v = (R.on || R.mul > 0.01 ? nv.v * L * R.mul : 0);
+  const moving = v > 0.5 && (R.on || R.fin);
+  if (moving) {
+    R.dist += v * dt; R.far += v * 0.1 * dt; R.mid += v * 0.28 * dt; R.gro += v * dt;
+    S.ph += v * dt / (0.36 * L) * Math.PI * 2;
+    R.treeX -= v * 0.28 * dt; if (R.treeX < -arbol.clientWidth - W * 0.06 - 20) R.treeX = W * 0.94 + 20 + Math.random() * W * 0.6;
+    pintaFondo();
+  }
+  if (R.on && R.spawned < nv.N && R.dist >= R.nextAt) nuevoObstaculo(nv);
+  if (R.on && R.spawned >= nv.N && !R.meta && R.dist >= R.nextAt) nuevaMeta();
+  // salto
+  if (S.aire) {
+    R.h += R.vy * dt; R.vy -= R.g * dt;
+    if (R.h <= 0) { R.h = 0; R.vy = 0; S.aire = false; R.dbl = false; tw(S, { sy: 0.84, sx: 1.1 }, 70).then(() => tw(S, { sy: 1, sx: 1 }, 150, 'out')); }
+  }
+  S.y = -R.h;
+  const lL = R.lx - 0.24 * L, lR = R.lx + 0.2 * L;
+  for (let i = R.obs.length - 1; i >= 0; i--) {
+    const o = R.obs[i];
+    o.x -= v * dt; ponObjeto(o, o.hv * L);
+    const oL = o.x + o.w * L * 0.12, oR = o.x + o.w * L * 0.88, oh = o.h * L;
+    if (!o.hit && !o.pasado && oR > lL && oL < lR) {
+      if (R.h >= oh - 0.02 * L) { /* libra el obstáculo */ }
+      else if (S.aire && R.vy < 0 && R.h >= oh - 0.12 * L) rebota(o);
+      else choca(o);
+    }
+    if (!o.pasado && o.x + o.w * L < lL) { o.pasado = true; if (o.hit) R.miss++; else logra(); hud(); }
+    if (o.x + o.w * L < -40) { o.el.remove(); R.obs.splice(i, 1); }
+  }
+  for (let i = R.st.length - 1; i >= 0; i--) {
+    const s = R.st[i]; s.x -= v * dt; ponObjeto(s, s.sz);
+    const cx = s.x + s.sz / 2, cy = s.y * L + s.sz / 2;
+    if (!s.ok && cx > R.lx - 0.42 * L && cx < R.lx + 0.48 * L && cy > R.h - 0.05 * L && cy < R.h + 0.56 * L) {
+      s.ok = true;
+      if (s.sil){
+        if (s.sil === R.pal[R.k]){
+          s.el.classList.add('toma'); sfx.ding(); habla(s.sil); R.k++;
+          if (R.k === 2){ R.hechas++; const w = R.pal[0] + R.pal[1]; bubble(R.pal[2] + ' ' + w, 1200); setTimeout(() => habla(w), 450); nuevaPalabra(); }
+        } else { s.el.classList.add('mal'); sfx.pop(); }
+      } else { s.el.classList.add('toma'); R.stars++; sfx.ding(); }
+      hud();
+    }
+    if (s.x < -60) { s.el.remove(); R.st.splice(i, 1); }
+  }
+  if (R.meta) {
+    R.meta.x -= v * dt; ponObjeto(R.meta, R.meta.alto);
+    if (R.on && R.meta.x + R.meta.ancho * 0.3 < R.lx) llega();
+  }
+  return moving;
+}
+function pintaFondo() {
+  lejos.style.transform = `translateX(${-(R.far % W)}px)`;
+  medio.style.transform = `translateX(${-(R.mid % W)}px)`;
+  pasto.style.transform = `translateX(${-(R.gro % W)}px)`;
+  suelo.style.setProperty('--gx', -(R.gro % 24) + 'px');
+  arbol.style.transform = `translateX(${R.treeX}px)`;
+}
+function limpiaMundo() {
+  R.obs.forEach(o => o.el.remove()); R.st.forEach(s => s.el.remove()); if (R.meta) R.meta.el.remove();
+  R.obs = []; R.st = []; R.meta = null; R.on = false; R.fin = false; R.mul = 1;
+  R.dist = 0; R.spawned = 0; R.ok = 0; R.miss = 0; R.stars = 0; R.h = 0; R.vy = 0; S.aire = false; S.y = 0; R.hechas = 0; nuevaPalabra();
+}
+function crea(cls, w, h, html, vb) {
+  const el = document.createElement('div'); el.className = cls;
+  el.style.width = w + 'px'; el.style.height = h + 'px';
+  el.innerHTML = `<svg viewBox="${vb}" preserveAspectRatio="none" aria-hidden="true">${html}</svg>`;
+  obsL.appendChild(el); return el;
+}
+function nuevoObstaculo(nv) {
+  let tipo = K.pick(nv.tipos);
+  const prev = R.obs[R.obs.length - 1];
+  if (R.spawned < 2) tipo = R.spawned ? 'tronco' : 'roca';
+  if (prev && prev.tipo === tipo && tipo === 'termitero') tipo = 'roca';
+  const d = OB[tipo], hv = tipo === 'charco' ? 0.05 : d.h;
+  const o = { tipo, x: W + 12, w: d.w, h: d.h, hv, agua: !!d.agua, hit: false, pasado: false };
+  o.el = crea('ob', d.w * L, hv * L, d.svg, d.vb); ponObjeto(o, hv * L);
+  R.obs.push(o); R.spawned++;
+  // a veces el que sigue viene muy cerca (después de uno bajito)
+  const doble = nv.dobles && tipo !== 'termitero' && tipo !== 'piedras' && Math.random() < nv.dobles;
+  const gap = doble ? 1.5 + Math.random() * 0.2 : nv.gap[0] + Math.random() * (nv.gap[1] - nv.gap[0]) + (tipo === 'termitero' ? 0.5 : 0);
+  R.nextAt = R.dist + gap * L;
+  if (nv.silabas){
+    // una sílaba por obstáculo: casi siempre la que sigue; a veces otra para distraer
+    const quiere = R.pal[R.k], otras = PALABRAS.map(p => p[0]).concat(PALABRAS.map(p => p[1])).filter(x => x !== quiere);
+    const t = Math.random() < 0.6 ? quiere : K.pick(otras);
+    if (Math.random() < 0.5) silaba(W + 12 + d.w * L / 2, d.h + 0.24, t); else silaba(W + 12 + gap * L * 0.5, Math.random() < 0.5 ? 0.08 : 0.6, t);
+    return;
+  }
+  // estrellas: arriba del obstáculo (se atrapa al saltar) o en el camino
+  if (Math.random() < 0.6) estrella(W + 12 + d.w * L / 2, d.h + 0.22);
+  const r = Math.random();
+  if (r < 0.4) estrella(W + 12 + gap * L * 0.5, 0.06);
+  else if (r < 0.65) estrella(W + 12 + gap * L * 0.5, 0.62);
+}
+function estrella(x, alto) {
+  const sz = 0.16 * L, s = { x: x - sz / 2, y: alto, sz, ok: false };
+  s.el = crea('est', sz, sz, SVG.star.replace(/^<svg[^>]*>|<\/svg>$/g, ''), '0 0 24 24'); ponObjeto(s, sz);
+  R.st.push(s);
+}
+function silaba(x, alto, t) {
+  const sz = 0.2 * L, s = { x: x - sz / 2, y: alto, sz, ok: false, sil: t };
+  const el = document.createElement('div'); el.className = 'est sil'; el.style.width = el.style.height = sz + 'px'; el.style.fontSize = (sz * 0.44) + 'px';
+  el.textContent = t; obsL.appendChild(el); s.el = el; ponObjeto(s, sz);
+  R.st.push(s);
+}
+function nuevaPalabra() {
+  let p; do { p = K.pick(PALABRAS); } while (R.pal && p === R.pal && PALABRAS.length > 1);
+  R.pal = p; R.k = 0;
+}
+function nuevaMeta() {
+  const an = 0.34 * L, al = 0.95 * L;
+  R.meta = { x: W + 12, ancho: an, alto: al };
+  R.meta.el = crea('meta', an, al, '<rect x="8" y="0" width="5" height="160" rx="2" fill="#5a3716"/><g transform="translate(13 4)"><rect width="80" height="48" fill="#fff" stroke="#5a3716" stroke-width="2"/>' +
+    [0, 1, 2, 3, 4, 5, 6, 7].map(c => [0, 1, 2].map(r => (c + r) % 2 ? `<rect x="${c * 10}" y="${r * 16}" width="10" height="16" fill="#1f2a55"/>` : '').join('')).join('') +
+    '</g><text x="53" y="78" text-anchor="middle" font-family="Baloo 2, sans-serif" font-weight="800" font-size="20" fill="#c92a2a">META</text>', '0 0 100 160');
+  ponObjeto(R.meta, al);
+}
+function hud() {
+  const nv = NIV[R.nivel];
+  $('#cuenta').textContent = `Saltos ${R.ok} / ${nv.N}`;
+  if (nv.silabas && R.pal){
+    const e = $('#estr'); e.innerHTML = '';
+    e.appendChild(K.el('span', 'e', R.pal[2])); e.appendChild(K.el('span', R.k > 0 ? 'ya' : '', R.pal[0])); e.appendChild(K.el('span', 'no', '·')); e.appendChild(K.el('span', '', R.pal[1]));
+    if (R.hechas) e.appendChild(K.el('span', 'no', '  ✓' + R.hechas));
+  } else $('#estr').textContent = `★ ${R.stars}`;
+}
+
+/* ---------- Salta obstáculos: acciones ---------- */
+function salta() {
+  if (!R.on) return;
+  const nv = NIV[R.nivel];
+  if (!S.aire) {
+    let Hh = nv.H, Tt = nv.T;
+    // ayuda: ajusta el salto para librar el obstáculo que viene (nivel 1 alto y largo, nivel 2 solo alto)
+    const v = nv.v * L * Math.max(R.mul, 0.4), o = R.obs.find(q => !q.pasado && !q.hit && q.x + q.w * L > R.lx - 0.24 * L);
+    if (nv.ayuda && o) {
+      const D = o.x + o.w * L * 0.12 - (R.lx + 0.2 * L), pas = (o.w * L * 0.76 + 0.44 * L);
+      if (D > -0.1 * L && D < 2.6 * L) {
+        const t1 = Math.max(0.04, D / v), t2 = (D + pas) / v, tc = (D + pas / 2) / v;
+        if (nv.ayuda === 2) Tt = Math.max(0.6, Math.min(1.2, 2 * tc));
+        const tb = t2 < Tt ? Math.max(0.04, Math.min(t1, Tt - t2)) : t1;
+        if (tb < Tt) Hh = Math.max(Hh, Math.min(0.9, (o.h + 0.07) * Tt * Tt / (4 * tb * (Tt - tb))));
+      }
+    }
+    R.vy = 4 * Hh * L / Tt; R.g = 8 * Hh * L / (Tt * Tt);
+    S.aire = true; R.dbl = false; sfx.hop();
+    tw(S, { sy: 1.1, sx: 0.93 }, 120, 'out').then(() => tw(S, { sy: 1, sx: 1 }, 200));
+  } else if (!R.dbl) {
+    R.dbl = true; R.vy = Math.sqrt(2 * R.g * 0.42 * L); sfx.hop(420);
+    spawn('star', 2, { at: [W / 2 + S.x, gy + S.y], size: 0.08, du: 0.8 });
+  }
+}
+function rebota(o) {
+  R.h = o.h * L; R.vy = Math.sqrt(2 * R.g * 0.3 * L); R.dbl = false; sfx.boing();
+  tw(S, { sy: 0.85, sx: 1.08 }, 70).then(() => tw(S, { sy: 1, sx: 1 }, 160, 'out'));
+}
+function choca(o) {
+  o.hit = true; o.el.classList.add('golpe');
+  if (o.agua) { sfx.splash(); spawn('drop', 6, { at: [o.x + o.w * L / 2, gy - 0.2 * L], size: 0.07, du: 0.9 }); bubble('¡Splash!', 900); }
+  else { sfx.bonk(); bubble('¡Uy!', 900); tw(S, { rot: -12 }, 120, 'out').then(() => tw(S, { rot: 0 }, 380)); }
+  R.mul = 0.35; tw(R, { mul: 1 }, 900, 'in');
+}
+function logra() {
+  R.ok++;
+  bubble(String(R.ok), 900, 'num');
+  habla(K.numero(R.ok));
+}
+async function llega() {
+  R.on = false; R.fin = true;
+  sfx.fanfarria(); spawn('star', 8, { size: 0.12 });
+  await tw(R, { mul: 0 }, 700, 'out'); R.fin = false;
+  if (modo !== 'salta') return;
+  await turn('front'); S.happy = true;
+  const nv = NIV[R.nivel];
+  await say(R.ok === nv.N ? '¡Lo logramos! ¡Saltamos todo!' : '¡Llegamos a la meta!');
+  if (modo !== 'salta') return;
+  K.fin({
+    titulo: '¡Llegaste a la meta!', icono: '★'.repeat(Math.max(1, Math.min(5, Math.round(R.ok / nv.N * 5)))),
+    texto: nv.silabas ? `Saltaste ${R.ok} de ${nv.N} obstáculos y formaste ${R.hechas} ${R.hechas === 1 ? 'palabra' : 'palabras'}.`
+      : `Saltaste ${R.ok} de ${nv.N} obstáculos y atrapaste ${R.stars} ${R.stars === 1 ? 'estrella' : 'estrellas'}.`,
+    otraTxt: 'Otra vez', otra: () => preparaCarrera(),
+    siguiente: R.nivel < 4 ? () => { cambiaNivel(R.nivel + 1); } : null, sigTxt: R.nivel === 3 ? 'Atrapa sílabas →' : 'Más rápido →', decir: false
+  });
+}
+function preparaCarrera() {
+  runTok++; K.cierraFin(); limpiaMundo(); resetPose(); S.sleep = false; S.happy = false; stage.classList.remove('night'); sfx.snore(false);
+  setView('side', 1); layout(); hud(); $('#correr').hidden = false;
+}
+let runTok = 0;
+async function arranca() {
+  const tok = ++runTok;
+  audio(); unlockVoice(); started = true; $('#despierta').hidden = true;
+  $('#correr').hidden = true; limpiaMundo(); setView('side', 1); hud();
+  for (const [n, m] of [['3', 67], ['2', 67], ['1', 67]]) { bubble(n, 520, 'num'); sfx.cuenta(m); await wait(600); if (modo !== 'salta' || tok !== runTok) return; }
+  bubble('¡Ya!', 700, 'num'); sfx.cuenta(79); habla('¡Ya!');
+  R.on = true; R.nextAt = 0.6 * L;
+}
+function cambiaNivel(n) { R.nivel = n; K.guarda('leon-nivel', n); niv.marca(n); preparaCarrera(); }
+
+/* ---------- Jugar: acciones ---------- */
+const pick = a => a[Math.floor(Math.random() * a.length)];
+let idleTok = 0;
+async function idle() {
+  const tok = ++idleTok, ok = () => tok === idleTok && !S.busy && !S.sleep && modo === 'jugar';
+  const r = Math.random();
+  if (r < 0.45) {
+    await swap(Math.random() < 0.5 ? 'tcL' : 'tcR'); await wait(1300); if (!ok()) return;
+    await swap('front');
+  } else if (r < 0.75) {
+    await tw(S, { sy: 0.9, sx: 1.06 }, 130); if (!ok()) return;
+    await tw(S, { y: -0.1 * L, sy: 1.05, sx: 0.97 }, 220, 'out'); if (!ok()) return;
+    await tw(S, { y: 0, sy: 1, sx: 1 }, 200, 'in');
+  } else { S.happy = true; await wait(1200); S.happy = false; }
+}
+function resetPose() { idleTok++; finishTweens(); S.sq = 1; S.sy = 1; S.sx = 1; S.rot = 0; S.y = 0; S.happy = false; S.mouth = 0; S.eyesShut = false; S.shake = 0; if (S.view !== 'front' && S.view !== 'side') setView('front'); }
+async function yawn() {
+  S.eyesShut = true; S.mouth = 1; sfx.yawn();
+  await tw(S, { sy: 1.12, sx: 0.94 }, 600, 'out'); await wait(250);
+  S.mouth = 0; await tw(S, { sy: 1, sx: 1 }, 300); S.eyesShut = false;
+}
+async function despertar() { sfx.snore(false); stage.classList.remove('night'); S.sleep = false; await wait(350); await yawn(); await say('¡Buenos días!'); }
+async function hop(h = 0.3, happy = true) {
+  await tw(S, { sy: 0.82, sx: 1.12 }, 140); sfx.boing(); if (happy) S.happy = true;
+  tw(S, { sy: 1.1, sx: 0.92 }, 180);
+  await tw(S, { y: -h * L }, 320, 'out'); tw(S, { sy: 1, sx: 1 }, 160);
+  await tw(S, { y: 0 }, 260, 'in');
+  await tw(S, { sy: 0.86, sx: 1.1 }, 90); await tw(S, { sy: 1, sx: 1 }, 170, 'out');
+}
+const A = {
+  async caminar() {
+    say('¡Vamos a pasear!', { quiet: true });
+    if (W < H * 1.1) { const far = W / 2 + L * 0.62; await turn(1); await walkTo(far); S.x = -far; await walkTo(0); }
+    else { const lim = W / 2 - L * 0.5; await turn(1); await walkTo(lim); await turn(-1); await walkTo(-lim); await turn(1); await walkTo(0); }
+    await turn('front');
+  },
+  async saltar() { await turn('front'); await hop(0.32); await hop(0.36); S.happy = false; },
+  async rugir() {
+    await turn('front'); await tw(S, { sy: 0.9, sx: 1.06 }, 220);
+    S.mouth = 1; sfx.roar(); bubble('¡GRRR!', 1400, 'grr'); S.shake = 5; tw(S, { shake: 0 }, 1150, 'out');
+    if (!RM) stage.animate([{ translate: '0 0' }, { translate: '-5px 2px' }, { translate: '4px -2px' }, { translate: '-3px 1px' }, { translate: '0 0' }], { duration: 420, iterations: 2 });
+    tw(S, { sy: 1.09, sx: 0.95 }, 200, 'out');
+    await wait(1150); tw(S, { sy: 1, sx: 1 }, 250); S.mouth = 0; await wait(300);
+    S.happy = true; await say(pick(['¡Soy un león valiente!', '¡Soy el rey de la sabana!'])); S.happy = false;
+  },
+  async bailar() {
+    await turn('front'); S.happy = true; bubble('¡A bailar!', 1500);
+    const beat = 0.44, n = 16; sfx.music(beat, n);
+    for (let b = 0; b < n; b++) {
+      if (modo !== 'jugar') break;
+      const sd = b % 2 ? 1 : -1;
+      if (b % 4 === 1) setView('tcR'); else if (b % 4 === 3) setView('tcL'); else setView('front');
+      S.mouth = b % 4 === 0 ? 1 : 0; tw(S, { rot: 9 * sd }, beat * 500, 'out');
+      if (b % 2 === 0) spawn('note', 1, { size: 0.1 });
+      await tw(S, { y: -0.09 * L, sy: 1.05, sx: 0.97 }, beat * 450, 'out');
+      await tw(S, { y: 0, sy: 0.95, sx: 1.04 }, beat * 450, 'in');
+    }
+    setView('front'); S.mouth = 0; await tw(S, { rot: 0, sy: 1, sx: 1 }, 220); spawn('star', 4); S.happy = false;
+  },
+  async cola() {
+    await turn(1); say('¡Mira mi colita!', { quiet: true });
+    const a = S.tailA, f = S.tailF; S.tailA = 30; S.tailF = 3.4;
+    await wait(2800); S.tailA = a; S.tailF = f; await turn('front');
+  },
+  async dormir() {
+    await turn('front'); stage.classList.add('night'); await wait(500); await yawn();
+    S.sleep = true; S.eyesShut = false;
+    say('Buenas noches, Daniela', { quiet: true }).then(() => { if (S.sleep && modo === 'jugar') sfx.snore(true); });
+  },
+  async ir(x) { await goTo(x); await turn('front'); },
+  async cosquillas() {
+    if (S.view !== 'front') await turn('front');
+    sfx.giggle(); spawn('heart', 3); S.happy = true; hop(0.12, true);
+    await say(pick(['¡Jijiji! ¡Cosquillas!', '¡Te quiero mucho!', '¡Otra vez!', '¡Jajaja!'])); S.happy = false;
+  }
+};
+async function act(name, arg) {
+  if (modo !== 'jugar' || !started || S.busy) return;
+  S.busy = true; bar.classList.add('ocupado');
+  const btn = bar.querySelector(`[data-a="${name}"]`); if (btn) btn.classList.add('on');
+  audio();
+  try {
+    resetPose();
+    if (S.sleep) { await despertar(); if (name === 'dormir') return; }
+    await A[name](arg);
+  } finally {
+    S.busy = false; bar.classList.remove('ocupado'); if (btn) btn.classList.remove('on');
+    nextIdle = T + 6 + Math.random() * 5;
+  }
+}
+
+/* ---------- Cambio de modo ---------- */
+function ponModo(m) {
+  if (m === modo) return;
+  modo = m; idleTok++; walker = null; S.busy = false; bar.classList.remove('ocupado');
+  document.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  zona.classList.toggle('salta', m === 'salta');
+  ['#niveles', '#cuenta', '#estr'].forEach(s => { $(s).hidden = m !== 'salta'; });
+  globo.classList.remove('on'); K.cierraFin();
+  if (m === 'salta') {
+    $('#despierta').hidden = true; preparaCarrera();
+  } else {
+    limpiaMundo(); $('#correr').hidden = true; resetPose();
+    R.far = R.mid = R.gro = 0; R.treeX = 0; pintaFondo(); arbol.style.transform = '';
+    S.x = 0; setView('front'); layout();
+    if (!started) { stage.classList.add('night'); S.sleep = true; $('#despierta').hidden = false; }
+  }
+}
+
+/* ---------- Toques ---------- */
+bar.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; if (S.busy) { sfx.pop(); return; } act(b.dataset.a); });
+leon.addEventListener('pointerdown', e => {
+  if (modo !== 'jugar') return;
+  e.stopPropagation(); if (!started) return;
+  if (S.sleep) act('dormir'); else act('cosquillas');
+});
+stage.addEventListener('pointerdown', e => {
+  if (e.target.closest('button')) return;
+  if (modo === 'salta') { e.preventDefault(); salta(); return; }
+  if (!started) return;
+  if (S.sleep) { act('dormir'); return; }
+  const r = stage.getBoundingClientRect(), lim = W / 2 - L * 0.45;
+  act('ir', Math.max(-lim, Math.min(lim, e.clientX - r.left - W / 2)));
+});
+addEventListener('keydown', e => { if (modo === 'salta' && (e.code === 'Space' || e.code === 'ArrowUp')) { e.preventDefault(); if (R.on) salta(); else if (!$('#correr').hidden) arranca(); } });
+document.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { audio(); unlockVoice(); ponModo(b.dataset.m); }));
+$('#corre').addEventListener('click', e => { e.stopPropagation(); arranca(); });
+const niv = K.niveles($('#niveles'), [1, 2, 3, 4].map(n => ({ n, txt: String(n), aria: 'Nivel ' + n + ': ' + NIV[n].t })), R.nivel, cambiaNivel);
+
+const mudoBtn = $('#mudo'), mudoIco = $('#mudoIco');
+function paintMute() {
+  mudoIco.innerHTML = muted ? '<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/>' : '<path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/>';
+  mudoBtn.setAttribute('aria-label', muted ? 'Poner el sonido' : 'Quitar el sonido');
+}
+mudoBtn.addEventListener('click', () => {
+  muted = !muted; paintMute(); K.guarda('leon-mudo', muted);
+  if (audio()) master.gain.setTargetAtTime(muted ? 0 : 0.9, AC.currentTime, 0.05);
+  if (muted && window.speechSynthesis) speechSynthesis.cancel();
+});
+paintMute();
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { sfx.snore(false); if (AC) AC.suspend(); }
+  else if (AC) { AC.resume(); if (S.sleep && started && modo === 'jugar') sfx.snore(true); }
+});
+
+/* ---------- Estrellas del cielo de noche ---------- */
+const astros = $('#astros');
+for (let i = 0; i < 30; i++) {
+  const s = document.createElement('i'); s.className = 'astro'; const z = 2 + Math.random() * 2.5;
+  s.style.cssText = `position:absolute;left:${Math.random() * 100}%;top:${Math.random() * 55}%;width:${z}px;height:${z}px;animation-delay:${-Math.random() * 2.4}s`;
+  astros.appendChild(s);
+}
+
+/* ---------- Inicio ---------- */
+const go = $('#go'), goTxt = $('#goTxt');
+Promise.all([...document.images].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; }))).then(() => {
+  go.disabled = false; goTxt.textContent = '¡Despierta al león!';
+});
+setView('front'); layout(); hud();
+requestAnimationFrame(frame);
+go.addEventListener('click', async e => {
+  e.stopPropagation(); audio(); unlockVoice();
+  $('#despierta').hidden = true; started = true;
+  S.busy = true; bar.classList.add('ocupado');
+  try {
+    await despertar(); if (modo !== 'jugar') return;
+    await hop(0.28);
+    S.happy = true; await say('¡Hola, Daniela! ¡Vamos a jugar!'); S.happy = false;
+  } finally { S.busy = false; bar.classList.remove('ocupado'); nextIdle = T + 6; }
+});
+}
+</script>
+</body>
+</html>

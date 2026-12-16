@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Camino de Números</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@700&family=Baloo+2:wght@600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="kit.css">
 <style>
-/* Layout: tablero en zigzag que ocupa casi todo; a un lado (abajo en vertical) el turno, el dado y qué hacer.
-   Cada toque a la casilla que sigue la dice en voz alta y apaga un punto del dado.
-   Caminos: 10 y 20 sencillos, 30 con escaleras y víboras, 50 con dos dados (hay que juntar los puntos). */
+/* Layout: tablero en zigzag que ocupa casi todo; a un lado (abajo en vertical) el turno, los dados y qué hacer.
+   Siempre son 50 casillas y dos dados. Nivel 1: del 1 al 50 con escaleras y víboras, se toca casilla por casilla
+   · 2 ¿a dónde llegas? (se toca directo la casilla donde se cae) · 3 casillas para leer (avanza, regresa, tira otra vez, salta al…)
+   · 4 del 51 al 100, con escaleras, víboras y casillas para leer, tocando directo la casilla donde se cae. */
 :root{--fondo:#dff3e4;--sq:56px;--gap:6px;--d:clamp(56px,22vh,112px)}
 .app{grid-template-rows:auto minmax(0,1fr)}
 #juego{display:grid;grid-template-columns:minmax(0,1fr) clamp(150px,24vw,240px);gap:2vw;min-height:0}
@@ -20,7 +21,7 @@
 .cas.par{background:#fff3c4}
 .cas .n{position:absolute;left:0;right:0;top:5%;text-align:center;font-size:calc(var(--sq)*.4);line-height:1}
 .cas .ic{position:absolute;right:4%;top:2%;font-size:calc(var(--sq)*.24);line-height:1}
-.cas.esc{background:#d7f5dd}.cas.vib{background:#ffe0e6}.cas.meta{background:var(--sol)}
+.cas.esc{background:#d7f5dd}.cas.vib{background:#ffe0e6}.cas.meta{background:var(--sol)}.cas.reto{background:#ece3ff}
 .cas.sig{box-shadow:0 0 0 4px var(--coral),0 3px 0 rgba(31,42,85,.16);animation:pulso .9s infinite}
 .cas.brilla{animation:pulso .5s 3}
 .ficha{position:absolute;line-height:1;pointer-events:none;z-index:2;transition:left .28s,top .28s;filter:drop-shadow(0 2px 1px rgba(31,42,85,.3))}
@@ -38,6 +39,11 @@
 #dados.listo .dado{animation:pulso 1s infinite;box-shadow:0 0 0 4px var(--coral),0 6px 0 rgba(31,42,85,.25)}
 .dado.rueda{animation:gira .6s}
 #msg{font-weight:800;font-size:clamp(15px,4.4vh,20px);line-height:1.2;max-width:22ch;min-height:2.4em}
+#msg.reto{position:relative;max-width:none;background:#fff3c4;border-radius:18px;padding:6px 40px 6px 10px;box-shadow:var(--sombra);text-align:left}
+#msg.reto .tit{display:block;font-size:.8em;opacity:.75}
+#msg .pal{font-family:"Andika","Baloo 2",sans-serif;font-weight:700;font-size:clamp(20px,7vh,32px);line-height:1.15;padding:0 .04em;border-radius:8px}
+#msg .oir{position:absolute;right:4px;top:4px;width:32px;height:32px;border-radius:50%;background:var(--sol);display:grid;place-items:center}
+#msg .oir svg{width:18px;height:18px}
 #salida{font-weight:800;font-size:15px;opacity:.85}
 #salida b{font-size:22px}
 #avs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -50,6 +56,7 @@
   #lado{flex-direction:row;justify-content:center;gap:14px;text-align:left}
   #info{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
   #turno,#msg{font-size:clamp(15px,2.4vh,20px)}
+  #msg .pal{font-size:clamp(20px,3.4vh,30px)}
   #msg{min-height:0}
 }
 @media (orientation:landscape){#info{display:contents}#turno{order:1}#dados{order:2}#msg{order:3}#salida{order:4}}
@@ -81,24 +88,39 @@
 {
   const K = Kit, $ = K.$, tablero = $('tablero'), wrap = $('wrap'), dados = $('dados');
   const CARAS = { 1:[4], 2:[2,6], 3:[2,4,6], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8] };
-  /* Escaleras (suben) y víboras (bajan) por camino */
-  const SALTOS = { 30:{ 4:13, 9:19, 16:25, 14:7, 22:11, 27:18 }, 50:{ 3:14, 11:28, 20:33, 31:42, 17:6, 26:15, 39:22, 47:35 } };
-  /* Dados de cada camino: [cuántos dados, caras de Daniela, caras de la tortuga] */
-  const DADOS = { 10:[1,3,2], 20:[1,6,4], 30:[1,6,4], 50:[2,6,4] };
-  const AVS = ['🦄','🐱','🐶','🦋','🐰','🦖'];
-  let N = 10, cells = [], pos = { yo:0, tort:0 }, turno = 'yo', fase = 'tirar', pasos = 0, tiro = [], usados = 0, timers = [], pistaT = null, AV = '🦄';
+  const OIR = '<svg viewBox="0 0 24 24" fill="none" stroke="#1f2a55" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>';
+  /* Cada nivel: desde qué número empieza (off + 1), escaleras y víboras, modo de avanzar y casillas para leer.
+     Las casillas para leer: a avanza, r regresa, t tira otra vez, s salta a la casilla (número de casilla, sin off). */
+  const NV = {
+    1:{ off:0, modo:'pasos', t:'Del 1 al 50 con dos dados', saltos:{ 3:14, 11:28, 20:33, 31:42, 17:6, 26:15, 39:22, 47:35 }, retos:{} },
+    2:{ off:0, modo:'destino', t:'¿A dónde llegas?', saltos:{ 5:16, 13:24, 21:37, 34:45, 19:8, 29:12, 42:31, 48:38 }, retos:{} },
+    3:{ off:0, modo:'pasos', t:'Casillas para leer', saltos:{}, retos:{ 4:['a',2], 9:['r',3], 14:['t'], 18:['s',25], 23:['a',3], 28:['r',2], 33:['t'], 37:['s',44], 41:['r',4], 46:['a',1] } },
+    4:{ off:50, modo:'destino', t:'Del 51 al 100', saltos:{ 4:15, 12:27, 30:41, 22:9, 36:24, 45:33 }, retos:{ 7:['a',3], 18:['r',2], 26:['t'], 34:['s',40], 40:['r',3], 48:['a',1] } }
+  };
+  const N = 50, AVS = ['🦄','🐱','🐶','🦋','🐰','🦖'];
+  let nivel = 1, cells = [], pos = { yo:0, tort:0 }, turno = 'yo', fase = 'tirar', pasos = 0, tiro = [], usados = 0, timers = [], pistaT = null, AV = '🦄';
+  let deDados = true, deReto = false, salta = 0;
   const yo = K.el('span', 'ficha'), tort = K.el('span', 'ficha', '🐢'); yo.id = 'yo'; tort.id = 'tort';
   const luego = (fn, ms) => timers.push(setTimeout(fn, ms));
-  const msg = (t) => { $('msg').textContent = t; };
-  const saltos = () => SALTOS[N] || {};
+  const C = () => NV[nivel], num = (k) => C().off + k, voz = (k) => K.numero(num(k));
+  const msg = (t) => { const m = $('msg'); m.className = ''; m.textContent = t; };
+  const textoReto = (r) => r[0] === 'a' ? 'Avanza ' + K.NUM[r[1]] + '.' : r[0] === 'r' ? 'Regresa ' + K.NUM[r[1]] + '.' : r[0] === 't' ? 'Tira otra vez.' : 'Salta al ' + num(r[1]) + '.';
+  /* La casilla para leer se muestra en el panel; cada palabra se escucha al tocarla */
+  function msgReto(txt, quien){
+    const m = $('msg'); m.className = 'reto'; m.innerHTML = '';
+    m.appendChild(K.el('span', 'tit', quien === 'yo' ? '📖 Lee la casilla:' : '📖 La tortuga lee:'));
+    txt.split(' ').forEach((w) => { const b = K.el('button', 'pal', w); b.type = 'button'; b.addEventListener('click', () => K.decir(w.replace(/[.]/g, ''))); m.appendChild(b); m.appendChild(document.createTextNode(' ')); });
+    const o = K.el('button', 'oir'); o.type = 'button'; o.innerHTML = OIR; o.setAttribute('aria-label', 'Escuchar'); o.addEventListener('click', () => K.decir(txt)); m.appendChild(o);
+  }
 
   function armar(){
-    tablero.innerHTML = ''; cells = [null]; const S = saltos();
+    tablero.innerHTML = ''; cells = [null]; const S = C().saltos, R = C().retos;
     for (let k = 1; k <= N; k++){
-      const c = K.el('button', 'cas' + (k % 2 === 0 ? ' par' : '')); c.type = 'button'; c.setAttribute('aria-label', 'Casilla ' + k);
-      c.appendChild(K.el('span', 'n', String(k)));
+      const c = K.el('button', 'cas' + (k % 2 === 0 ? ' par' : '')); c.type = 'button'; c.setAttribute('aria-label', 'Casilla ' + num(k));
+      c.appendChild(K.el('span', 'n', String(num(k))));
       if (k === N){ c.classList.add('meta'); c.appendChild(K.el('span', 'ic', '🏁')); }
       else if (S[k]){ c.classList.add(S[k] > k ? 'esc' : 'vib'); c.appendChild(K.el('span', 'ic', S[k] > k ? '🪜' : '🐍')); }
+      else if (R[k]){ c.classList.add('reto'); c.appendChild(K.el('span', 'ic', '📖')); }
       c.addEventListener('click', () => tocar(k));
       tablero.appendChild(c); cells.push(c);
     }
@@ -107,8 +129,8 @@
   }
   function armaDados(){
     dados.innerHTML = '';
-    for (let d = 0; d < DADOS[N][0]; d++){
-      const b = K.el('button', 'dado'); b.type = 'button'; b.setAttribute('aria-label', 'Tirar el dado');
+    for (let d = 0; d < 2; d++){
+      const b = K.el('button', 'dado'); b.type = 'button'; b.setAttribute('aria-label', 'Tirar los dados');
       for (let i = 0; i < 9; i++) b.appendChild(K.el('i'));
       dados.appendChild(b);
     }
@@ -148,7 +170,7 @@
     dados.classList.toggle('listo', mio && fase === 'tirar');
   }
   function quitaPista(){ clearTimeout(pistaT); cells.forEach((c) => { if (c) c.classList.remove('sig'); }); }
-  function pista(){ quitaPista(); const k = pos.yo + 1; if (k > N) return; if (N === 10) cells[k].classList.add('sig'); else pistaT = setTimeout(() => cells[k].classList.add('sig'), 4000); }
+  function pista(dir){ quitaPista(); const k = pos.yo + (dir || 1); if (k > N || k < 1) return; pistaT = setTimeout(() => cells[k].classList.add('sig'), 4000); }
 
   function tirar(caras, alFinal){
     fase = 'rodando'; estado();
@@ -164,71 +186,130 @@
   }
   dados.addEventListener('click', () => {
     if (turno !== 'yo' || fase !== 'tirar') return;
-    tirar(DADOS[N][1], (v) => {
-      pasos = v; fase = 'mover'; estado();
-      msg(tiro.length > 1 ? 'Junta los puntos de los dos dados y avanza.' : 'Toca las casillas y di sus números.');
-      K.decir(tiro.length > 1 ? '¡Avanza! Cuenta los puntos de los dos dados.' : '¡Avanza! Toca las casillas.'); pista();
+    tirar(6, (v) => {
+      pasos = v; deDados = true; deReto = false; estado();
+      if (C().modo === 'destino'){
+        fase = 'destino'; estado();
+        msg('Sacaste ' + tiro[0] + ' y ' + tiro[1] + '. ¿A qué casilla llegas? Tócala.');
+        K.decir('Sacaste ' + K.numero(tiro[0]) + ' y ' + K.numero(tiro[1]) + '. Toca la casilla donde llegas.');
+      } else {
+        fase = 'mover'; estado();
+        msg('Junta los puntos de los dos dados y avanza.'); K.decir('¡Avanza! Cuenta los puntos de los dos dados.'); pista(1);
+      }
     });
   });
   function tocar(k){
     if (turno !== 'yo') return;
-    if (fase === 'tirar'){ K.decir('Primero toca el dado.'); return; }
-    if (fase !== 'mover') return;
-    const sig = pos.yo + 1;
+    if (fase === 'tirar'){ K.decir('Primero toca los dados.'); return; }
+    if (fase === 'destino'){
+      const meta = Math.min(N, pos.yo + pasos);
+      if (k === meta){
+        quitaPista(); pos.yo = meta; fichas(); brinca(yo); K.decir(voz(meta), 'es-MX', 1); K.bien();
+        for (let i = 0; i < pasos; i++) gasta();
+        pasos = 0; fase = 'espera';
+        if (pos.yo === N){ fase = 'fin'; luego(() => ganar('yo'), 700); return; }
+        luego(() => trasMover('yo', true), 700);
+      } else {
+        K.sacude(cells[k]); fase = 'mover'; estado();
+        msg('Cuenta casilla por casilla desde ' + (pos.yo ? 'el ' + num(pos.yo) : 'la salida') + '.');
+        K.decir('Ahí no. Vamos a contar casilla por casilla. Toca la que sigue.'); pista(1);
+      }
+      return;
+    }
+    if (fase === 'salta'){
+      if (k === salta){ quitaPista(); pos.yo = k; fichas(); brinca(yo); K.decir(voz(k), 'es-MX', 1); K.bien(); fase = 'espera';
+        if (pos.yo === N){ fase = 'fin'; luego(() => ganar('yo'), 700); return; }
+        luego(() => trasMover('yo', false), 700);
+      } else { K.sacude(cells[k]); K.decir('Esa es la ' + voz(k) + '. Lee otra vez el número.'); }
+      return;
+    }
+    if (fase !== 'mover' && fase !== 'atras') return;
+    const dir = fase === 'atras' ? -1 : 1, sig = pos.yo + dir;
     if (k === sig){
-      quitaPista(); pos.yo = sig; fichas(); brinca(yo); K.decir(K.numero(sig), 'es-MX', 1); K.tono(500 + sig * 8, .1); pasos--; gasta();
+      quitaPista(); pos.yo = sig; fichas(); brinca(yo); K.decir(voz(sig), 'es-MX', 1); K.tono(500 + sig * 8, .1); pasos--; if (deDados) gasta();
       if (pos.yo === N){ fase = 'fin'; luego(() => ganar('yo'), 700); return; }
-      if (pasos === 0){ fase = 'espera'; luego(() => revisa('yo', turnoTortuga), 700); } else pista();
+      if (pasos === 0){ fase = 'espera'; luego(() => trasMover('yo', !deReto), 700); } else pista(dir);
     } else {
-      K.sacude(cells[k]); cells[sig].classList.add('sig');
-      K.decir(k <= pos.yo ? 'Hacia adelante.' : 'Toca la que sigue: el ' + K.numero(sig) + '.');
+      K.sacude(cells[k]); if (cells[sig]) cells[sig].classList.add('sig');
+      K.decir(dir > 0 ? (k <= pos.yo ? 'Hacia adelante.' : 'Toca la que sigue: el ' + voz(sig) + '.') : 'Hacia atrás: el ' + voz(sig) + '.');
     }
   }
+  /* Después de moverse: escalera o víbora y luego, si toca, la casilla para leer */
+  function trasMover(quien, conReto){
+    revisa(quien, () => {
+      const r = conReto && C().retos[pos[quien]];
+      if (r) hazReto(quien, r); else finTurno(quien);
+    });
+  }
+  function finTurno(quien){
+    if (quien === 'yo') turnoTortuga();
+    else { turno = 'yo'; fase = 'tirar'; estado(); msg('Toca los dados.'); K.decir('¡Te toca!'); }
+  }
+  function hazReto(quien, r){
+    const txt = textoReto(r); msgReto(txt, quien); cells[pos[quien]].classList.remove('brilla'); void cells[pos[quien]].offsetWidth; cells[pos[quien]].classList.add('brilla');
+    if (quien === 'yo'){
+      K.decir('¡Una casilla para leer! Lee lo que dice.');
+      deDados = false; deReto = true;
+      if (r[0] === 't'){ fase = 'tirar'; estado(); }
+      else if (r[0] === 's'){ fase = 'salta'; salta = r[1]; estado(); }
+      else { fase = r[0] === 'a' ? 'mover' : 'atras'; pasos = r[1]; estado(); pista(r[0] === 'a' ? 1 : -1); }
+      return;
+    }
+    K.decir('La tortuga lee: ' + txt);
+    luego(() => {
+      if (r[0] === 't'){ turnoTortuga(); return; }
+      if (r[0] === 's'){ pos.tort = r[1]; fichas(); brinca(tort); K.tono(660, .15); luego(() => trasMover('tort', false), 800); return; }
+      const dir = r[0] === 'a' ? 1 : -1; let n = r[1];
+      const paso = () => {
+        pos.tort += dir; fichas(); brinca(tort); K.decir(voz(pos.tort), 'es-MX', 1.05); n--;
+        if (pos.tort === N){ fase = 'fin'; luego(() => ganar('tort'), 700); return; }
+        if (n > 0) luego(paso, 520); else luego(() => trasMover('tort', false), 600);
+      };
+      paso();
+    }, 2600);
+  }
   function revisa(quien, despues){
-    const d = saltos()[pos[quien]];
+    const d = C().saltos[pos[quien]];
     if (!d){ despues(); return; }
-    const sube = d > pos[quien], t = sube ? '¡Una escalera! ' + (quien === 'yo' ? 'Subes' : 'Sube') + ' al ' + K.numero(d) + '.' : '¡Una víbora! ' + (quien === 'yo' ? 'Bajas' : 'Baja') + ' al ' + K.numero(d) + '.';
+    const sube = d > pos[quien], t = sube ? '¡Una escalera! ' + (quien === 'yo' ? 'Subes' : 'Sube') + ' al ' + voz(d) + '.' : '¡Una víbora! ' + (quien === 'yo' ? 'Bajas' : 'Baja') + ' al ' + voz(d) + '.';
     msg(t); K.decir(t); cells[d].classList.remove('brilla'); void cells[d].offsetWidth; cells[d].classList.add('brilla');
     luego(() => { pos[quien] = d; fichas(); brinca(quien === 'yo' ? yo : tort); K.tono(sube ? 880 : 220, .25); luego(despues, 900); }, 1300);
   }
   function turnoTortuga(){
-    turno = 'tort'; fase = 'espera'; estado(); msg('La tortuga tira el dado…');
-    luego(() => tirar(DADOS[N][2], (v) => {
+    turno = 'tort'; fase = 'espera'; estado(); msg('La tortuga tira los dados…');
+    luego(() => tirar(4, (v) => {
       pasos = v; fase = 'espera';
       const paso = () => {
-        pos.tort++; fichas(); brinca(tort); K.decir(K.numero(pos.tort), 'es-MX', 1.05); K.tono(330 + pos.tort * 5, .08); pasos--; gasta();
+        pos.tort++; fichas(); brinca(tort); K.decir(voz(pos.tort), 'es-MX', 1.05); K.tono(330 + pos.tort * 5, .08); pasos--; gasta();
         if (pos.tort === N){ fase = 'fin'; luego(() => ganar('tort'), 700); return; }
         if (pasos > 0) luego(paso, 560);
-        else luego(() => revisa('tort', () => { turno = 'yo'; fase = 'tirar'; estado(); msg('Toca el dado.'); K.decir('¡Te toca!'); }), 600);
+        else luego(() => trasMover('tort', true), 600);
       };
       luego(paso, 450);
     }), 800);
   }
   function ganar(q){
     quitaPista();
-    const sigN = { 10:20, 20:30, 30:50 }[N];
-    if (q === 'yo') K.fin({ titulo:'¡Llegaste a la meta!', icono:AV + ' 🏆', voz:'¡Ganaste! Llegaste al ' + K.numero(N) + '.', otraTxt:'Otra carrera', sigTxt:'Camino más largo →', otra:nueva, siguiente: sigN ? () => setN(sigN) : null });
-    else K.fin({ titulo:'¡La tortuga llegó primero!', icono:'🐢 🏁', voz:'¡La tortuga ganó esta vez! ¿Otra carrera?', otraTxt:'Otra carrera', sigTxt:'Camino más largo →', otra:nueva, siguiente: sigN ? () => setN(sigN) : null });
+    const sig = nivel < 4 ? () => setNivel(nivel + 1) : null;
+    if (q === 'yo') K.fin({ titulo:'¡Llegaste a la meta!', icono:AV + ' 🏆', voz:'¡Ganaste! Llegaste al ' + voz(N) + '.', otraTxt:'Otra carrera', otra:nueva, siguiente:sig });
+    else K.fin({ titulo:'¡La tortuga llegó primero!', icono:'🐢 🏁', voz:'¡La tortuga ganó esta vez! ¿Otra carrera?', otraTxt:'Otra carrera', otra:nueva, siguiente:sig });
   }
   function nueva(){
     timers.forEach((t) => { clearTimeout(t); clearInterval(t); }); timers = []; quitaPista(); K.cierraFin();
-    pos = { yo:0, tort:0 }; turno = 'yo'; fase = 'tirar'; tiro = []; usados = 0;
+    pos = { yo:0, tort:0 }; turno = 'yo'; fase = 'tirar'; tiro = []; usados = 0; deDados = true; deReto = false;
     yo.textContent = AV; $('miAv').textContent = AV; armar();
     for (let d = 0; d < dados.children.length; d++) pinta(d, 6);
-    estado(); msg(DADOS[N][0] > 1 ? 'Toca los dados para empezar.' : 'Toca el dado para empezar.'); K.decir('¡A jugar! Toca el dado.');
+    estado(); msg(nivel === 4 ? 'Empiezas antes del 51. Toca los dados.' : 'Toca los dados para empezar.'); K.decir('¡A jugar! Toca los dados.');
   }
-  function setN(n){ N = n; niv.marca(n); K.guarda('camino-n', n); nueva(); }
-  const niv = K.niveles($('niveles'), [
-    { n:10, txt:'10', aria:'Camino del 1 al 10' }, { n:20, txt:'20', aria:'Camino del 1 al 20' },
-    { n:30, txt:'30', aria:'Camino del 1 al 30 con escaleras y víboras' }, { n:50, txt:'50', aria:'Camino del 1 al 50 con dos dados' }
-  ], N, setN, 'Hasta');
+  function setNivel(n){ nivel = n; niv.marca(n); K.guarda('camino-nivel', n); nueva(); }
+  const niv = K.niveles($('niveles'), [1, 2, 3, 4].map((n) => ({ n, txt:String(n), aria:'Nivel ' + n + ': ' + NV[n].t })), nivel, setNivel);
   AVS.forEach((a) => { const b = K.el('button', null, a); b.type = 'button';
     b.addEventListener('click', () => { AV = a; K.guarda('camino-av', a); $('elige').classList.remove('on'); nueva(); }); $('avs').appendChild(b); });
   $('cambiar').addEventListener('click', () => $('elige').classList.add('on'));
   addEventListener('resize', () => { clearTimeout(medir.t); medir.t = setTimeout(medir, 120); });
 
-  const gN = K.lee('camino-n', 10), gA = K.lee('camino-av', null);
-  N = [10, 20, 30, 50].indexOf(gN) >= 0 ? gN : 10; niv.marca(N);
+  const gN = K.lee('camino-nivel', 1), gA = K.lee('camino-av', null);
+  nivel = NV[gN] ? gN : 1; niv.marca(nivel);
   if (gA && AVS.indexOf(gA) >= 0) AV = gA;
   nueva();
   if (!gA) $('elige').classList.add('on');

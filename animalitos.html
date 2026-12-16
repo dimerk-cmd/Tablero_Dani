@@ -232,7 +232,7 @@ button:focus-visible{outline:3px solid var(--claro);outline-offset:2px}
     cajaA.appendChild(b);
   });
   btnTodos = document.createElement('button'); btnTodos.className = 'animal todos'; btnTodos.hidden = true;
-  btnTodos.setAttribute('aria-label', 'Mostrar todos los animalitos');
+  btnTodos.setAttribute('aria-label', 'Mostrar todos los dibujos');
   btnTodos.innerHTML = '<svg viewBox="0 0 32 32"><path d="M6 16a10 10 0 1 0 3-7.2"/><path d="M5 5v6h6"/></svg>';
   btnTodos.addEventListener('click', function(){
     pintado = []; for (var k = 0; k < botones.length; k++) botones[k].hidden = false; btnTodos.hidden = true;
