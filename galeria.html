@@ -20,6 +20,7 @@ body{background:var(--fondo) radial-gradient(rgba(110,70,25,.17) 1.2px,transpare
   box-shadow:0 8px 18px rgba(70,40,10,.25);transform:rotate(var(--r,-2deg));transition:transform .15s}
 .obra:active{transform:rotate(0deg) scale(.97)}
 .obra img{display:block;width:100%;aspect-ratio:1080/1550;object-fit:cover;border-radius:3px;background:#f4f1ec}
+.obra.ancha{width:clamp(210px,62vw,400px)}
 .obra b{display:block;font-weight:800;font-size:clamp(15px,2.6vh,20px);line-height:1.15;margin-top:7px;color:var(--tinta)}
 .obra span{display:block;font-weight:600;font-size:13px;opacity:.65;color:var(--tinta)}
 .obra::before{content:"";position:absolute;top:-13px;left:50%;width:88px;height:26px;margin-left:-44px;background:var(--cinta);transform:rotate(-4deg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
@@ -44,6 +45,7 @@ body{background:var(--fondo) radial-gradient(rgba(110,70,25,.17) 1.2px,transpare
   display:grid;place-items:center;box-shadow:0 4px 0 rgba(31,42,85,.18)}
 .flecha svg{width:28px;height:28px}
 .flecha.izq{left:2px}.flecha.der{right:2px}
+.escena.flechas-abajo .flecha{top:auto;bottom:0;margin-top:0}
 .abajo{display:flex;flex-direction:column;align-items:center;gap:10px}
 .modos{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 .modo{height:54px;border-radius:999px;background:var(--papel);color:var(--tinta);font-weight:800;font-size:20px;padding:0 20px 0 14px;
@@ -120,6 +122,8 @@ body{background:var(--fondo) radial-gradient(rgba(110,70,25,.17) 1.2px,transpare
     b.type = 'button'; b.className = 'obra'; b.setAttribute('aria-label', d.titulo || 'Dibujo');
     b.style.setProperty('--r', (i % 3 === 0 ? -2.4 : i % 3 === 1 ? 2.1 : -1.2) + 'deg');
     const img = document.createElement('img'); img.src = d.mini || d.cartel || ''; img.alt = ''; img.loading = i > 5 ? 'lazy' : 'eager';
+    /* cada miniatura con la forma de su dibujo; los horizontales van más anchos */
+    if (d.ancho && d.alto){ img.style.aspectRatio = d.ancho + ' / ' + d.alto; if (d.ancho > d.alto) b.classList.add('ancha'); }
     const t = document.createElement('b'); t.textContent = d.titulo || '';
     const f = document.createElement('span'); f.textContent = fecha(d.fecha);
     b.append(img, t, f);
@@ -222,7 +226,13 @@ body{background:var(--fondo) radial-gradient(rgba(110,70,25,.17) 1.2px,transpare
     if (modo === 'vida' && vid.videoWidth) ar = vid.videoWidth / vid.videoHeight;
     if (modo === 'original' && foto.naturalWidth) ar = foto.naturalWidth / foto.naturalHeight;
     const r = escena.getBoundingClientRect();
-    const margen = D.length > 1 ? 112 : 0;
+    /* con varios dibujos, las flechas van a los lados; si sobra alto (dibujo horizontal en teléfono vertical), van abajo y el dibujo usa todo el ancho */
+    let margen = 0, abajo = false;
+    if (D.length > 1){
+      const libre = Math.min(r.width - 16, r.height * ar);
+      if (r.height - libre / ar >= 124){ margen = 16; abajo = true; } else margen = 112;
+    }
+    escena.classList.toggle('flechas-abajo', abajo);
     const w = Math.max(60, Math.min(r.width - margen, r.height * ar));
     hoja.style.width = w + 'px'; hoja.style.height = (w / ar) + 'px';
   }

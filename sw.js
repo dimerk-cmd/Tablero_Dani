@@ -1,7 +1,7 @@
 /* Modo sin conexión de Juegos de Daniela.
    Guarda todos los archivos de la app en el dispositivo para que funcione sin internet.
    Al publicar una versión nueva: cambia VERSION y, si hay archivos nuevos, súmalos a ARCHIVOS. */
-var VERSION = '2026-12-16-1';
+var VERSION = '2026-12-20-1';
 var CACHE = 'juegos-' + VERSION;
 var CACHE_FUENTES = 'juegos-fuentes-1';
 
@@ -14,8 +14,8 @@ var ARCHIVOS = [
   'datos-porque.js', 'datos-galeria.js', 'dibujos.js', 'personajes.js',
   /* Fotos del león de peluche (juego del León) */
   'leon/frente.webp', 'leon/frente_boca.webp', 'leon/frente_ojos_cerrados.webp', 'leon/frente_ojos_felices.webp', 'leon/icono.webp', 'leon/lado_cola.webp', 'leon/lado_cuerpo.webp', 'leon/lado_pata_del.webp', 'leon/lado_pata_del_lejos.webp', 'leon/lado_pata_tras.webp', 'leon/lado_pata_tras_lejos.webp', 'leon/tres_cuartos_der.webp', 'leon/tres_cuartos_izq.webp',
-  /* Galería de dibujos de Dani (incluye el video) */
-  'galeria/2026-12-12-podio-felinos-cartel.jpg', 'galeria/2026-12-12-podio-felinos-mini.jpg', 'galeria/2026-12-12-podio-felinos-original-leon.jpg', 'galeria/2026-12-12-podio-felinos-original.jpg', 'galeria/2026-12-12-podio-felinos-vida.mp4', 'galeria/portada.webp',
+  /* Galería de dibujos de Dani (incluye los videos) */
+  'galeria/2026-12-12-podio-felinos-cartel.jpg', 'galeria/2026-12-12-podio-felinos-mini.jpg', 'galeria/2026-12-12-podio-felinos-original-leon.jpg', 'galeria/2026-12-12-podio-felinos-original.jpg', 'galeria/2026-12-12-podio-felinos-vida.mp4', 'galeria/2026-12-20-familia-leones-cartel.jpg', 'galeria/2026-12-20-familia-leones-mini.jpg', 'galeria/2026-12-20-familia-leones-original.jpg', 'galeria/2026-12-20-familia-leones-vida.mp4', 'galeria/2026-12-20-santa-ciudad-cartel.jpg', 'galeria/2026-12-20-santa-ciudad-mini.jpg', 'galeria/2026-12-20-santa-ciudad-original.jpg', 'galeria/2026-12-20-santa-ciudad-vida.mp4', 'galeria/portada.webp',
   'manifest.webmanifest', 'icono-180.png', 'icono-192.png', 'icono-512.png'
 ];
 
