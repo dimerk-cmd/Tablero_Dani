@@ -5,6 +5,8 @@
    Kit.puntos(caja, total, actual)      avance       Kit.niveles(caja, lista, actual, alCambiar)
    Kit.fin({texto, otra, siguiente})    pantalla final
    Kit.lee(clave, def) / Kit.guarda(clave, valor)   recuerda niveles (si el navegador lo permite)
+   Kit.luego(fn, ms) / Kit.cancela()    acciones con retraso; cancela() al empezar otra ronda o nivel
+   Kit.esNuevo('2026-12-26', 21)        ¿han pasado menos de 21 días desde esa fecha?
    Al final se conecta solo con el menú (index.html). */
 (function(){
   var K = window.Kit = {};
@@ -21,11 +23,26 @@
     var d = ['', '', '', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'][Math.floor(n / 10)], u = n % 10;
     return u ? d + ' y ' + K.NUM[u] : d; };
 
-  /* Sonido */
+  /* Acciones con retraso: se cancelan juntas al cambiar de ronda, para que nada de la anterior caiga en la nueva */
+  var pendientes = [];
+  K.luego = function(fn, ms){
+    var t = setTimeout(function(){ pendientes = pendientes.filter(function(x){ return x !== t; }); fn(); }, ms);
+    pendientes.push(t); return t;
+  };
+  K.cancela = function(){ pendientes.forEach(clearTimeout); pendientes = []; };
+  K.esNuevo = function(fecha, dias){
+    var p = String(fecha || '').split('-').map(Number);
+    return p.length === 3 && (Date.now() - new Date(p[0], p[1] - 1, p[2])) / 864e5 < dias;
+  };
+
+  /* Sonido. El iPad suspende el audio al bloquear la pantalla o cambiar de app: hay que reactivarlo o el juego se queda mudo */
   var ac = null;
+  function despierta(){ if (ac && ac.state !== 'running' && ac.state !== 'closed'){ var r = ac.resume(); if (r && r.catch) r.catch(function(){}); } }
+  addEventListener('touchend', despierta, { capture:true, passive:true });
+  addEventListener('click', despierta, true);
   K.tono = function(f, d, tipo){
     try {
-      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+      ac = ac || new (window.AudioContext || window.webkitAudioContext)(); despierta();
       var o = ac.createOscillator(), g = ac.createGain();
       o.type = tipo || 'sine'; o.frequency.value = f; g.gain.value = .1;
       g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d);
@@ -59,6 +76,9 @@
       speechSynthesis.speak(u);
     } catch (e) {}
   };
+
+  K.calla = function(){ try { speechSynthesis.cancel(); } catch (e) {} };
+  addEventListener('pagehide', K.calla);   // al salir de un juego, la voz no sigue hablando en el menú
 
   /* Instrucción en pantalla que se repite al tocarla */
   K.instruccion = function(boton, texto){

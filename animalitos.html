@@ -140,22 +140,54 @@ button:focus-visible{outline:3px solid var(--claro);outline-offset:2px}
   var lctx = lin.getContext('2d'), pctx = pin.getContext('2d', { willReadFrequently: true });
   var hoja = document.getElementById('hoja'), mesa = document.getElementById('mesa');
   var actual = 0, color = COLORES[1][1], herramienta = 'dedo', grosor = 1, iniciado = false;
-  var guardados = [], pintado = [], botones = [], btnTodos = null, historial = [], barrera = new Uint8Array(W * H), dedos = {}, cuantos = 0;
+  var guardados = [], pintado = [], botones = [], btnTodos = null, historial = [], antes = null, cambiado = false, barrera = new Uint8Array(W * H), dedos = {}, cuantos = 0;
 
   function ponerAnimal(i){
-    if (iniciado) guardados[actual] = pctx.getImageData(0, 0, W, H);
+    if (cambiado) guardados[actual] = comprime(hojaActual());
     if (iniciado && pintado[actual] && i !== actual){ botones[actual].hidden = true; btnTodos.hidden = false; }
-    iniciado = true; actual = i; historial = [];
+    iniciado = true; actual = i; historial = []; antes = null; cambiado = false;
     lctx.clearRect(0, 0, W, H); prep(lctx, 7); D.fondo(lctx, ANIMALES[i]); ANIMALES[i].dibuja(lctx);
-    var d = lctx.getImageData(0, 0, W, H).data;
-    for (var k = 0; k < W * H; k++) barrera[k] = d[k * 4 + 3] > 100 ? 1 : 0;
+    var d = new Uint32Array(lctx.getImageData(0, 0, W, H).data.buffer);
+    for (var k = 0; k < d.length; k++) barrera[k] = (d[k] >>> 24) > 100 ? 1 : 0;
     pctx.clearRect(0, 0, W, H);
-    if (guardados[i]) pctx.putImageData(guardados[i], 0, 0);
+    if (guardados[i]) pctx.putImageData(expande(guardados[i]), 0, 0);
     if (porNumero){ calculaZonas(); dibujaNumeros(); }
     for (var b = 0; b < botones.length; b++) botones[b].setAttribute('aria-pressed', b === i ? 'true' : 'false');
     botones[i].hidden = false;
   }
-  function foto(){ pintado[actual] = true; historial.push(pctx.getImageData(0, 0, W, H)); if (historial.length > 12) historial.shift(); }
+  /* Una hoja completa ocupa 3 MB. Lo pintado se guarda comprimido (color y cuántos puntos seguidos lo tienen)
+     y cada paso de Deshacer guarda solo el pedazo que cambió. */
+  function hojaActual(){ return pctx.getImageData(0, 0, W, H); }
+  function comprime(img){
+    var d = new Uint32Array(img.data.buffer), r = [], i = 0, j;
+    while (i < d.length){ j = i + 1; while (j < d.length && d[j] === d[i]) j++; r.push(d[i], j - i); i = j; }
+    return Uint32Array.from(r);
+  }
+  function expande(r){
+    var img = new ImageData(W, H), d = new Uint32Array(img.data.buffer), p = 0;
+    for (var i = 0; i < r.length; i += 2){ d.fill(r[i], p, p + r[i + 1]); p += r[i + 1]; }
+    return img;
+  }
+  function cierraPaso(){
+    if (!antes) return;
+    var a = new Uint32Array(antes.data.buffer), b = new Uint32Array(hojaActual().data.buffer), x0 = W, x1 = -1, y0 = -1, y1 = -1, x, y, f;
+    for (y = 0; y < H; y++){
+      f = y * W;
+      for (x = 0; x < W && a[f + x] === b[f + x]; x++);
+      if (x === W) continue;
+      if (y0 < 0) y0 = y; y1 = y; if (x < x0) x0 = x;
+      for (x = W - 1; a[f + x] === b[f + x]; x--);
+      if (x > x1) x1 = x;
+    }
+    if (x1 >= 0){
+      var w = x1 - x0 + 1, img = new ImageData(w, y1 - y0 + 1), c = new Uint32Array(img.data.buffer);
+      for (y = y0; y <= y1; y++) c.set(a.subarray(y * W + x0, y * W + x0 + w), (y - y0) * w);
+      historial.push({ x: x0, y: y0, img: img }); if (historial.length > 30) historial.shift();
+    }
+    antes = null;
+  }
+  function foto(){ cierraPaso(); pintado[actual] = cambiado = true; antes = hojaActual(); }
+  function deshacer(){ cierraPaso(); var h = historial.pop(); if (h) pctx.putImageData(h.img, h.x, h.y); }
 
   /* ---------- Pintar con el dedo ---------- */
   function lugar(e){ var r = lin.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
@@ -167,30 +199,39 @@ button:focus-visible{outline:3px solid var(--claro);outline-offset:2px}
     pctx.beginPath(); pctx.moveTo(a.x, a.y); pctx.lineTo(b.x, b.y); pctx.stroke();
     pctx.globalCompositeOperation = 'source-over';
   }
+  /* Marca con n el espacio cerrado donde está i0, por renglones completos */
+  var pila = new Int32Array(W * H);
+  function espacio(i0, marca, n){
+    var p = 1, z = { area: 0, borde: false, x0: W, x1: 0, y0: H, y1: 0 }; pila[0] = i0;
+    while (p){
+      var i = pila[--p]; if (marca[i] || barrera[i]) continue;
+      var y = i / W | 0, f = y * W, a = i, b = i, k, q, lado, seguido;
+      while (a > f && !barrera[a - 1] && !marca[a - 1]) a--;
+      while (b < f + W - 1 && !barrera[b + 1] && !marca[b + 1]) b++;
+      for (k = a; k <= b; k++) marca[k] = n;
+      z.area += b - a + 1; if (a - f < z.x0) z.x0 = a - f; if (b - f > z.x1) z.x1 = b - f; if (y < z.y0) z.y0 = y; if (y > z.y1) z.y1 = y;
+      for (lado = -W; lado <= W; lado += 2 * W){
+        if (y + lado / W < 0 || y + lado / W >= H) continue;
+        for (k = a, seguido = false; k <= b; k++){ q = k + lado; if (barrera[q] || marca[q]) seguido = false; else if (!seguido){ pila[p++] = q; seguido = true; } }
+      }
+    }
+    z.borde = z.x0 === 0 || z.y0 === 0 || z.x1 === W - 1 || z.y1 === H - 1;
+    return z;
+  }
   function rellenar(x, y){
     x = Math.round(x); y = Math.round(y);
-    if (x < 0 || y < 0 || x >= W || y >= H) return;
-    var i0 = y * W + x;
-    if (barrera[i0]) return;
-    var r = parseInt(color.slice(1, 3), 16), g = parseInt(color.slice(3, 5), 16), b = parseInt(color.slice(5, 7), 16);
-    var img = pctx.getImageData(0, 0, W, H), d = img.data;
-    var visto = new Uint8Array(W * H), pila = [i0], DX = [1, -1, 0, 0], DY = [0, 0, 1, -1];
-    visto[i0] = 1;
-    function pon(i){ var q = i * 4; d[q] = r; d[q + 1] = g; d[q + 2] = b; d[q + 3] = 255; }
-    while (pila.length){
-      var i = pila.pop(), px = i % W, py = (i - px) / W;
-      pon(i);
-      for (var k = 0; k < 4; k++){
-        var nx = px + DX[k], ny = py + DY[k];
-        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
-        var ni = ny * W + nx;
-        if (visto[ni]) continue;
-        if (barrera[ni]){
-          pon(ni);
-          var mx = nx + DX[k], my = ny + DY[k];
-          if (mx >= 0 && my >= 0 && mx < W && my < H && barrera[my * W + mx]) pon(my * W + mx);
-        } else { visto[ni] = 1; pila.push(ni); }
-      }
+    if (x < 0 || y < 0 || x >= W || y >= H || barrera[y * W + x]) return;
+    var img = hojaActual(), d = new Uint32Array(img.data.buffer), v = parseInt(color.slice(1), 16);
+    v = (255 << 24 | (v & 255) << 16 | (v & 0xff00) | v >> 16) >>> 0;                 // RGB a como lo guarda la hoja
+    var marca = new Uint8Array(W * H), z = espacio(y * W + x, marca, 1), px, py, i;
+    /* pinta el espacio y se mete dos puntos debajo de la línea, para que no quede una orilla blanca */
+    for (py = z.y0; py <= z.y1; py++) for (px = z.x0, i = py * W + px; px <= z.x1; px++, i++){
+      if (!marca[i]) continue;
+      d[i] = v;
+      if (px > 0 && barrera[i - 1]){ d[i - 1] = v; if (px > 1 && barrera[i - 2]) d[i - 2] = v; }
+      if (px < W - 1 && barrera[i + 1]){ d[i + 1] = v; if (px < W - 2 && barrera[i + 2]) d[i + 2] = v; }
+      if (py > 0 && barrera[i - W]){ d[i - W] = v; if (py > 1 && barrera[i - 2 * W]) d[i - 2 * W] = v; }
+      if (py < H - 1 && barrera[i + W]){ d[i + W] = v; if (py < H - 2 && barrera[i + 2 * W]) d[i + 2 * W] = v; }
     }
     pctx.putImageData(img, 0, 0);
   }
@@ -223,14 +264,23 @@ button:focus-visible{outline:3px solid var(--claro);outline-offset:2px}
     var b = document.createElement('button'); b.className = 'animal'; b.setAttribute('aria-pressed', 'false');
     b.setAttribute('aria-label', f.nombre);
     var cv = document.createElement('canvas'); cv.width = 138; cv.height = 138;
-    var grande = document.createElement('canvas'); grande.width = W; grande.height = H;
-    var g = grande.getContext('2d'); prep(g, 20); f.dibuja(g);
-    if (f.ancho) cv.getContext('2d').drawImage(grande, 110, 30, 830, 720, 10, 16, 118, 102);
-    else cv.getContext('2d').drawImage(grande, 125, 0, 750, 750, 8, 8, 122, 122);
     b.appendChild(cv); botones.push(b);
     b.addEventListener('click', function(){ if (i !== actual) ponerAnimal(i); });
     cajaA.appendChild(b);
   });
+  /* Miniaturas: se dibujan directo en chiquito y por tandas, para que la hoja salga de inmediato */
+  function miniatura(i){
+    var f = ANIMALES[i], g = botones[i].firstChild.getContext('2d'), k = f.ancho ? 118 / 830 : 122 / 750;
+    g.beginPath(); if (f.ancho) g.rect(10, 16, 118, 102); else g.rect(8, 8, 122, 122); g.clip();
+    if (f.ancho) g.translate(10 - 110 * k, 16 - 30 * k); else g.translate(8 - 125 * k, 8);
+    g.scale(k, k); prep(g, 20); f.dibuja(g);
+  }
+  var hechas = 0;
+  function miniaturas(){
+    var t = performance.now();
+    while (hechas < ANIMALES.length && performance.now() - t < 10) miniatura(hechas++);
+    if (hechas < ANIMALES.length) setTimeout(miniaturas, 0);
+  }
   btnTodos = document.createElement('button'); btnTodos.className = 'animal todos'; btnTodos.hidden = true;
   btnTodos.setAttribute('aria-label', 'Mostrar todos los dibujos');
   btnTodos.innerHTML = '<svg viewBox="0 0 32 32"><path d="M6 16a10 10 0 1 0 3-7.2"/><path d="M5 5v6h6"/></svg>';
@@ -259,11 +309,8 @@ button:focus-visible{outline:3px solid var(--claro);outline-offset:2px}
     grosor = (grosor + 1) % 3; document.getElementById('punto').setAttribute('r', RADIOS[grosor]);
     if (herramienta === 'bote') elegir('dedo');
   });
-  document.getElementById('t-atras').addEventListener('click', function(){
-    var h = historial.pop(); if (h) pctx.putImageData(h, 0, 0);
-  });
+  document.getElementById('t-atras').addEventListener('click', deshacer);
   document.getElementById('t-limpiar').addEventListener('click', function(){ foto(); pctx.clearRect(0, 0, W, H); etiquetas.forEach(function(e){ e.hecho = false; }); dibujaNumeros(); });
-
 
   /* ---------- Colorear por número (nivel difícil) ----------
      Cada espacio grande del dibujo recibe un número del 1 al 6; los primeros 6 colores muestran su número.
@@ -271,37 +318,29 @@ button:focus-visible{outline:3px solid var(--claro);outline-offset:2px}
   var nctx = document.getElementById('numeros').getContext('2d'), porNumero = false, etiquetas = [], regionDe = null;
   var NUMCOL = COLORES.slice(0, 6).map(function(c){ return c[1]; });
   function calculaZonas(){
-    var N = W * H, lab = new Int32Array(N).fill(-1), info = [], n = 0, i, x, y;
-    for (var i0 = 0; i0 < N; i0++){
-      if (barrera[i0] || lab[i0] >= 0) continue;
-      var pila = [i0], borde = false, area = 0; lab[i0] = n;
-      while (pila.length){
-        i = pila.pop(); x = i % W; y = (i - x) / W; area++;
-        if (x === 0 || y === 0 || x === W - 1 || y === H - 1) borde = true;
-        if (x > 0 && !barrera[i - 1] && lab[i - 1] < 0){ lab[i - 1] = n; pila.push(i - 1); }
-        if (x < W - 1 && !barrera[i + 1] && lab[i + 1] < 0){ lab[i + 1] = n; pila.push(i + 1); }
-        if (y > 0 && !barrera[i - W] && lab[i - W] < 0){ lab[i - W] = n; pila.push(i - W); }
-        if (y < H - 1 && !barrera[i + W] && lab[i + W] < 0){ lab[i + W] = n; pila.push(i + W); }
-      }
-      info.push({ area: area, borde: borde, mejor: -1, d: 0 }); n++;
+    var N = W * H, lab = new Int32Array(N), info = [null], i, x, y, z;                // lab: 0 = línea, 1… = espacio
+    for (i = 0; i < N; i++){
+      if (barrera[i] || lab[i]) continue;
+      z = espacio(i, lab, info.length); z.mejor = -1; z.d = 0; info.push(z);
     }
     var d = new Float32Array(N);                    // distancia a la línea más cercana
     for (i = 0; i < N; i++) d[i] = barrera[i] ? 0 : 1e6;
-    for (y = 0; y < H; y++) for (x = 0; x < W; x++){
-      i = y * W + x; if (!d[i]) continue; var v = d[i];
-      if (x > 0) v = Math.min(v, d[i - 1] + 1);
-      if (y > 0){ v = Math.min(v, d[i - W] + 1); if (x > 0) v = Math.min(v, d[i - W - 1] + 1.41); if (x < W - 1) v = Math.min(v, d[i - W + 1] + 1.41); }
+    var v, u;
+    for (y = 0, i = 0; y < H; y++) for (x = 0; x < W; x++, i++){
+      v = d[i]; if (!v) continue;
+      if (x > 0 && (u = d[i - 1] + 1) < v) v = u;
+      if (y > 0){ if ((u = d[i - W] + 1) < v) v = u; if (x > 0 && (u = d[i - W - 1] + 1.41) < v) v = u; if (x < W - 1 && (u = d[i - W + 1] + 1.41) < v) v = u; }
       d[i] = v;
     }
-    for (y = H - 1; y >= 0; y--) for (x = W - 1; x >= 0; x--){
-      i = y * W + x; if (!d[i]) continue; var w = d[i];
-      if (x < W - 1) w = Math.min(w, d[i + 1] + 1);
-      if (y < H - 1){ w = Math.min(w, d[i + W] + 1); if (x < W - 1) w = Math.min(w, d[i + W + 1] + 1.41); if (x > 0) w = Math.min(w, d[i + W - 1] + 1.41); }
-      d[i] = w;
+    for (y = H - 1, i = N - 1; y >= 0; y--) for (x = W - 1; x >= 0; x--, i--){
+      v = d[i]; if (!v) continue;
+      if (x < W - 1 && (u = d[i + 1] + 1) < v) v = u;
+      if (y < H - 1){ if ((u = d[i + W] + 1) < v) v = u; if (x < W - 1 && (u = d[i + W + 1] + 1.41) < v) v = u; if (x > 0 && (u = d[i + W - 1] + 1.41) < v) v = u; }
+      d[i] = v;
     }
-    for (i = 0; i < N; i++){ var r = lab[i]; if (r >= 0 && d[i] > info[r].d){ info[r].d = d[i]; info[r].mejor = i; } }
+    for (i = 0; i < N; i++) if (lab[i]){ z = info[lab[i]]; if (d[i] > z.d){ z.d = d[i]; z.mejor = i; } }
     var ids = [];
-    info.forEach(function(z, id){ if (!z.borde && z.area >= 1500 && z.d >= 13) ids.push(id); });
+    info.forEach(function(z, id){ if (z && !z.borde && z.area >= 1500 && z.d >= 13) ids.push(id); });
     ids.sort(function(a, b){ return info[b].area - info[a].area; });
     ids = ids.slice(0, 14).sort(function(a, b){ return info[a].mejor - info[b].mejor; });
     etiquetas = ids.map(function(id, k){ var m = info[id].mejor;
@@ -318,7 +357,7 @@ button:focus-visible{outline:3px solid var(--claro);outline-offset:2px}
       nctx.textAlign = 'center'; nctx.textBaseline = 'middle'; nctx.fillText(String(e.n), e.x, e.y + e.r * .08);
     });
   }
-  function zonaEn(p){ var i = Math.round(p.y) * W + Math.round(p.x), id = regionDe ? regionDe[i] : -1;
+  function zonaEn(p){ var i = Math.round(p.y) * W + Math.round(p.x), id = regionDe ? regionDe[i] : 0;
     for (var k = 0; k < etiquetas.length; k++) if (etiquetas[k].id === id) return etiquetas[k]; return null; }
   function puedeRellenar(p){
     var e = zonaEn(p); if (!e) return true;
@@ -353,7 +392,7 @@ button:focus-visible{outline:3px solid var(--claro);outline-offset:2px}
   if (window.ResizeObserver) new ResizeObserver(medir).observe(mesa);
   medir(); setTimeout(medir, 300);
 
-  ponerAnimal(0);
+  ponerAnimal(0); setTimeout(miniaturas, 0);
 })();
 </script>
 <script src="kit.js"></script>

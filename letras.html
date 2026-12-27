@@ -171,6 +171,7 @@ main{display:grid;grid-template-columns:minmax(0,34fr) minmax(0,66fr);gap:3vw;mi
   <button class="big sig" id="sigNivel" type="button">Siguiente nivel →</button></div>
 </div>
 
+<script src="kit.js"></script>
 <script>
 /* Nivel 1: faltan muchas letras y hay letras con trampa */
 const N1=[
@@ -251,30 +252,16 @@ let WORDS=N1,level=1,MODO=LEVELS[1];
 const ABC='ABCDEFGHIJLMNOPRSTUVZ';
 const $=id=>document.getElementById(id);
 const wordEl=$('word'),poolEl=$('pool'),nextEl=$('next'),dotsEl=$('dots');
-let i=0,ac=null;
+let i=0;
 
 function puntos(){dotsEl.innerHTML='';WORDS.forEach(()=>dotsEl.appendChild(document.createElement('i')));}
 
 function shuffle(a){for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
 
-function tone(f,d,type){
-  try{
-    ac=ac||new (window.AudioContext||window.webkitAudioContext)();
-    const o=ac.createOscillator(),g=ac.createGain();
-    o.type=type||'sine';o.frequency.value=f;g.gain.value=.12;
-    g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);
-    o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+d);
-  }catch(e){}
-}
-function say(t){
-  try{
-    speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance(t.toLowerCase());
-    u.lang='es-MX';u.rate=.8;speechSynthesis.speak(u);
-  }catch(e){}
-}
+const tone=Kit.tono,say=(t)=>Kit.decir(t.toLowerCase(),'es-MX',.8);
 
 function render(){
+  Kit.cancela(); // si pasa rápido a la siguiente, la voz no dice la palabra nueva
   const W=WORDS[i],t=MODO.t;
   document.documentElement.style.setProperty('--n',t==='letras'?W.w.length:t==='sil'?Math.max(4.5,W.s.length*1.6):6);
   document.documentElement.dataset.modo=t;
@@ -383,16 +370,9 @@ function win(){
   wordEl.classList.add('done');
   dotsEl.children[i].className='ok';
   nextEl.disabled=false;nextEl.classList.add('go');
-  setTimeout(()=>tone(880,.18),120);setTimeout(()=>tone(1175,.3),260);
-  setTimeout(()=>say(texto(WORDS[i])),450);
-  const r=wordEl.getBoundingClientRect();
-  for(let k=0;k<12;k++){
-    const s=document.createElement('span');s.className='star';s.textContent='⭐';
-    s.style.left=(r.left+r.width/2)+'px';s.style.top=(r.top+r.height/2)+'px';
-    const a=Math.PI*2*k/12,d=90+Math.random()*90;
-    s.style.setProperty('--dx',Math.cos(a)*d+'px');s.style.setProperty('--dy',Math.sin(a)*d+'px');
-    document.body.appendChild(s);setTimeout(()=>s.remove(),950);
-  }
+  Kit.luego(()=>tone(880,.18),120);Kit.luego(()=>tone(1175,.3),260);
+  const dicha=texto(WORDS[i]);Kit.luego(()=>say(dicha),450);
+  Kit.estrellas(wordEl);
 }
 
 $('pic').addEventListener('click',()=>say(pista(WORDS[i])));
@@ -421,6 +401,5 @@ $('lv5').addEventListener('click',()=>setLevel(5));
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 setLevel((()=>{try{return +localStorage.getItem('letras-nivel')||1}catch(e){return 1}})());
 </script>
-<script src="kit.js"></script>
 </body>
 </html>

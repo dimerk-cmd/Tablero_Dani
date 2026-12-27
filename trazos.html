@@ -198,7 +198,7 @@ if(!LEVELS[S.lvl])S.lvl=0; if(!LEVELS[S.lvl].items[S.idx])S.idx=0;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 let cur={text:'',strokes:[],w:0,gm:null,gt:null,modo:'copia',e:'',ayuda:false,verPal:false};
-let drawn=[],active=null,curPts=null,curPath=null,demoRaf=0,demoTO=0;
+let drawn=[],active=null,curPts=null,curPath=null,curD='',demoRaf=0,demoTO=0;
 
 /* Une las letras de una palabra en un solo trazo continuo; puntos, tildes y cruces van al final */
 function compose(text){
@@ -246,14 +246,14 @@ function pauta(g){
 
 /* En los niveles 3 y 4 la muestra en cursiva queda oculta hasta que se pide con Ver trazo */
 const oculta=()=>(cur.modo==='molde'||cur.modo==='dictado')&&!cur.ayuda;
-function prompt(){
+function pregunta(){
   const p=$('#prompt');p.hidden=!oculta();
   if(oculta())p.innerHTML=`<span class="e">${cur.e||''}</span>`+(cur.modo==='molde'||cur.verPal?`<span class="w">${cur.text}</span>`:'');
 }
 function renderModel(){
   stopDemo();
-  const g=cur.gm=geom(mSvg),word=cur.text.length>1;
-  prompt();
+  const g=cur.gm=geom(mSvg);
+  pregunta();
   if(oculta()){mSvg.innerHTML='';return}
   const sw=Math.max(3,g.s*1.05),ah=Math.min(13,Math.max(6.5,g.s*1.25)),gap=Math.max(7,52/g.s);
   let h=pauta(g),arrows='',dots='';
@@ -302,7 +302,7 @@ tSvg.addEventListener('pointerdown',e=>{
   curPath=document.createElementNS('http://www.w3.org/2000/svg','path');
   curPath.setAttribute('class','mine');curPath.setAttribute('stroke',S.color);
   curPath.setAttribute('stroke-width',Math.max(5,cur.gt.s*1.2).toFixed(1));
-  curPath.setAttribute('d',toD(cur.gt,curPts));
+  curD=toD(cur.gt,curPts);curPath.setAttribute('d',curD);
   $('#mine').appendChild(curPath);$('#hint').classList.remove('on');
 });
 tSvg.addEventListener('pointermove',e=>{
@@ -311,9 +311,9 @@ tSvg.addEventListener('pointermove',e=>{
   const evs=e.getCoalescedEvents?e.getCoalescedEvents():[e];
   for(const ev of (evs.length?evs:[e])){
     const p=toU(ev),l=curPts[curPts.length-1];
-    if(Math.hypot(p[0]-l[0],p[1]-l[1])>0.15)curPts.push(p);
+    if(Math.hypot(p[0]-l[0],p[1]-l[1])>0.15){curPts.push(p);curD+='L'+px(cur.gt,p)}
   }
-  curPath.setAttribute('d',toD(cur.gt,curPts));
+  curPath.setAttribute('d',curD);
 });
 const end=e=>{if(e.pointerId===active){active=null;curPts=null}};
 tSvg.addEventListener('pointerup',end);tSvg.addEventListener('pointercancel',end);
@@ -397,7 +397,7 @@ function load(){
 }
 function go(i){const n=LEVELS[S.lvl].items.length;S.idx=(i+n)%n;load()}
 $('#oir').onclick=()=>{if(window.Kit)Kit.decir(cur.text)};
-$('#verPal').onclick=()=>{cur.verPal=true;prompt()};
+$('#verPal').onclick=()=>{cur.verPal=true;pregunta()};
 $('#prev').onclick=()=>go(S.idx-1);
 $('#next').onclick=()=>go(S.idx+1);
 $('#levels').innerHTML=LEVELS.map((l,i)=>`<button class="lvl" data-i="${i}"><b>${i+1}</b><span>${l.name}</span></button>`).join('');

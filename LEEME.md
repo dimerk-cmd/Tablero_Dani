@@ -6,8 +6,8 @@ Un menú (`index.html`) abre cada juego dentro de un marco. Cada juego es un arc
 
 | Archivo | Qué es |
 |---|---|
-| `index.html` | Menú y riel lateral. `ACTS` dice qué archivo abre cada tarjeta. Un juego puede pedir abrir otro con el mensaje `hub-open:<id>`. |
-| `kit.css`, `kit.js` | Base compartida: colores, barra, botones, voz (`Kit.decir`), sonidos, estrellas, niveles, pantalla final, enlace con el menú. |
+| `index.html` | Menú y riel lateral; los dos salen de la lista `ACTIVIDADES`. La etiqueta ¡Nuevo! depende de la fecha `nueva` y se quita sola a los 21 días. Un juego puede pedir abrir otro con el mensaje `hub-open:<id>`. |
+| `kit.css`, `kit.js` | Base compartida: colores, barra, botones, voz (`Kit.decir`), sonidos, estrellas, niveles, pantalla final, enlace con el menú. Lo que pasa después de un momento va con `Kit.luego` y se cancela con `Kit.cancela` al empezar otra ronda, para que nada de la anterior caiga en la nueva. |
 | `lectura.html` | ¡A leer! (español e inglés). Niveles: armar la frase, armar la palabra (sílabas en español, letras en inglés), ¿sí o no? (frase y dibujo) y lee y responde (dos frases y una pregunta). |
 | `personajes.js` | Dibuja a la niña y al niño en 20 acciones (esqueleto con ángulos). `Persona.svg('correr','ella')`. |
 | `datos-lectura.js` | Verbos y frases de ¡A leer!, con las sílabas de cada verbo (`sil`). |
@@ -37,7 +37,16 @@ Un menú (`index.html`) abre cada juego dentro de un marco. Cada juego es un arc
 - **Más palabras:** `letras.html` (listas N1 a N5), `trazos.html` (`LEVELS`), `memorama.html` (`TODAS`, `SIL1` y `OPUESTOS`).
 - **Otro cuento en inglés:** igual que uno en español, con `"lang": "en"`; sus preguntas de ¿Por qué pasó? van en inglés en `datos-porque.js`.
 - **Otro obstáculo para el león:** agrega su dibujo a `OB` en `leon.html` (ancho y alto en tamaños de león) y su nombre a `tipos` del nivel en `NIV`. Ahí mismo se cambian la velocidad, la distancia entre obstáculos y cuántos hay.
-- **Otro dibujo en Mis dibujos:** sube a `galeria/` sus fotos tal cual (`AAAA-MM-DD-nombre-original.jpg`, y `-original-2.jpg`… si hay más), el video con vida (`-vida.mp4`: H.264, sin sonido, en loop, ~1080 px del lado corto; sirve vertical u horizontal), el cartel (`-cartel.jpg`, un cuadro del video) y la miniatura (`-mini.jpg`, ~420 px de ancho). Agrega su objeto AL INICIO de `DIBUJOS` en `datos-galeria.js` (con `ancho` y `alto` del video: la miniatura toma esa forma) y cambia `galeria/portada.webp` (240×240) por un recorte del dibujo nuevo: es la imagen de la tarjeta y del riel. Guarda las mismas fotos y el video en la carpeta «Dibujos de Daniela» de Google Drive.
+- **Otra actividad en el menú:** su archivo `<id>.html`, una línea en `ACTIVIDADES` y su color en `.c-<id>` (las dos en `index.html`).
+- **Otro dibujo en Mis dibujos:** con el video listo, un solo comando saca cartel, miniatura y portada, lo pone al inicio de `datos-galeria.js` y actualiza lo demás (ver Herramientas). La foto original se guarda tal cual. También van la foto y el video a la carpeta «Dibujos de Daniela» de Google Drive.
 - **Un nivel nuevo en un juego con kit:** agrega su función de ronda y súmala a la lista de niveles de `Kit.niveles`.
 
 Los niveles y el idioma se recuerdan en el teléfono cuando el navegador lo permite (`Kit.lee` / `Kit.guarda`).
+
+## Herramientas
+
+Van en la carpeta `herramientas/`, junto con la app. Para usarlas se baja todo a una carpeta de trabajo o se clona la copia de GitHub (`dimerk-cmd/Tablero_Dani`):
+
+- `actualizar.py`: `dibujo` agrega un dibujo completo; `traer` y `artefacto` pasan los cambios entre el artefacto y GitHub, y dicen qué archivos cambiaron; `lista` y `revisar` cuidan el modo sin conexión.
+- `pruebas.py`: abre todos los juegos en tamaño iPad y teléfono, toca al azar, revisa la galería y prueba una actualización sin internet.
+- `vida/`: el taller para animar dibujos (limpiar la foto, recortar, doblar piezas, parpadeos, luces de noche y grabar). Su guía es `vida/LEEME.md` y el ejemplo completo es `vida/navidad/`.

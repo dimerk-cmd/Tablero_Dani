@@ -289,7 +289,7 @@ function audio() {
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
   }
-  if (AC.state === 'suspended') AC.resume().catch(() => {});
+  if (AC.state !== 'running') AC.resume().catch(() => {});   // suspendido o interrumpido (bloqueo de pantalla)
   return AC;
 }
 function env(g, t, a, peak, hold, rel) {

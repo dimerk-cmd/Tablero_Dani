@@ -142,7 +142,8 @@ body.lee .largo{display:none}
 {
   const D = window.CUENTOS, K = window.Kit, estante = K.$('estante'), lector = K.$('lector');
   const OIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>';
-  const NUEVOS = ['pinata', 'leoncito', 'diente', 'jardin', 'en-ball', 'en-chick', 'en-beach', 'en-moon'];
+  /* Cuentos recién agregados y su fecha: la etiqueta «nuevo» se quita sola a las tres semanas */
+  const NUEVOS = {}; ['pinata', 'leoncito', 'diente', 'jardin', 'en-ball', 'en-chick', 'en-beach', 'en-moon'].forEach((id) => { NUEVOS[id] = '2026-12-16'; });
   /* Textos de la pantalla en cada idioma; en los cuentos en inglés la voz también habla en inglés */
   const UI = {
     es:{ voz:'es-MX', volver:'← Cuentos', juntos:'Leer juntos', lee:'Lee tú', ayudaModo:'Lee tú: una frase corta en cada página para que Daniela la lea. Al final hay preguntas.',
@@ -153,7 +154,7 @@ body.lee .largo{display:none}
       otraVez:'Hmm… think about the story again.', platica:'💬 Let’s talk together', otro:'Read another story', nuevo:'new', o:'Or ' }
   };
   let T = UI.es;
-  let modo = K.lee('cuentos-modo', 'juntos') === 'lee' ? 'lee' : 'juntos', abierto = null;
+  let modo = K.lee('cuentos-modo', 'juntos') === 'lee' ? 'lee' : 'juntos';
   K.$('sprites').innerHTML = D.sprites;
   const plano = (html) => { const d = document.createElement('div'); d.innerHTML = html; return d.textContent.replace(/\s+/g, ' ').trim(); };
 
@@ -162,7 +163,7 @@ body.lee .largo{display:none}
     b.innerHTML = c.portada + '<span class="lt"></span><span class="ls"></span>';
     b.querySelector('.lt').textContent = c.tituloPlano;
     b.querySelector('.ls').textContent = c.seccion;
-    if (NUEVOS.indexOf(c.id) >= 0) b.querySelector('.ls').appendChild(K.el('span', 'nuevo', (en ? UI.en : UI.es).nuevo));
+    if (K.esNuevo(NUEVOS[c.id], 21)) b.querySelector('.ls').appendChild(K.el('span', 'nuevo', (en ? UI.en : UI.es).nuevo));
     b.addEventListener('click', () => abrir(c));
     K.$(en ? 'librosEn' : 'libros').appendChild(b);
   });
@@ -172,7 +173,7 @@ body.lee .largo{display:none}
     lector.querySelectorAll('[data-m]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.m === m ? 'true' : 'false'));
   }
   function abrir(c){
-    abierto = c; estante.hidden = true; lector.innerHTML = ''; T = c.lang === 'en' ? UI.en : UI.es;
+    estante.hidden = true; lector.innerHTML = ''; T = c.lang === 'en' ? UI.en : UI.es;
     document.body.className = 't-' + c.tema; ponModo(modo);
     const a = K.el('article', 'cuento'); a.lang = c.lang === 'en' ? 'en' : 'es';
     const volver = K.el('button', 'volver', T.volver); volver.type = 'button'; volver.addEventListener('click', cerrar); a.appendChild(volver);
@@ -251,7 +252,7 @@ body.lee .largo{display:none}
     }
     a.appendChild(sec);
   }
-  function cerrar(){ abierto = null; lector.innerHTML = ''; estante.hidden = false; document.body.className = modo === 'lee' ? 'lee' : ''; window.scrollTo(0, 0); speechSynthesis && speechSynthesis.cancel && speechSynthesis.cancel(); }
+  function cerrar(){ lector.innerHTML = ''; estante.hidden = false; document.body.className = modo === 'lee' ? 'lee' : ''; window.scrollTo(0, 0); K.calla(); }
 }
 </script>
 </body>
