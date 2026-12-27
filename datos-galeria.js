@@ -6,6 +6,19 @@
    ancho/alto  medidas del video (para el tamaño de la hoja y de la miniatura; sirve vertical u horizontal)   voz  lo que dice al abrirlo */
 var DIBUJOS = [
   {
+    id: '2026-12-26-felinos-navidad',
+    fecha: '2026-12-26',
+    titulo: 'La Navidad de los felinos',
+    voz: '¡Feliz Navidad! ¡Los felinos cobraron vida! Mira cómo prenden y apagan las luces del árbol, cómo brilla la estrella y cómo se saludan el león y el tigre.',
+    vida: 'galeria/2026-12-26-felinos-navidad-vida.mp4',
+    cartel: 'galeria/2026-12-26-felinos-navidad-cartel.jpg',
+    mini: 'galeria/2026-12-26-felinos-navidad-mini.jpg',
+    ancho: 1248, alto: 1616,
+    originales: [
+      'galeria/2026-12-26-felinos-navidad-original.jpg'
+    ]
+  },
+  {
     id: '2026-12-22-arbol-navidad',
     fecha: '2026-12-22',
     titulo: 'El árbol de Navidad',
