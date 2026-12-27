@@ -167,7 +167,7 @@
         if (w === palabras[k]){
           const s = ran.children[k]; s.textContent = w + (k === palabras.length - 1 ? '.' : ''); s.classList.add('llena');
           b.classList.add('usada'); K.decir(w, lang()); K.tono(520 + k * 60, .1); k++;
-          if (k === palabras.length) setTimeout(() => { K.decir(f, lang()); bravo(); festejo(); }, 450);
+          if (k === palabras.length) K.luego(() => { K.decir(f, lang()); bravo(); festejo(); }, 450);
         } else { K.sacude(b); K.decir(w, lang()); }
       });
       fi.appendChild(b);
@@ -197,7 +197,7 @@
         if (w === partes[k]){
           const s = ran.children[k]; s.textContent = w; s.classList.add('llena');
           b.classList.add('usada'); K.decir(w, lang()); K.tono(520 + k * 60, .1); k++;
-          if (k === partes.length) setTimeout(() => {
+          if (k === partes.length) K.luego(() => {
             ar.appendChild(texto(frase(a, q))); K.decir(verbo(a) + '. ' + frase(a, q), lang()); bravo(); festejo();
           }, 450);
         } else K.sacude(b);
@@ -264,7 +264,7 @@
   }
 
   function jugar(){
-    hecho = false; zona.innerHTML = ''; sig.hidden = true; K.puntos(dots, RONDAS, ronda);
+    K.cancela(); hecho = false; zona.innerHTML = ''; sig.hidden = true; K.puntos(dots, RONDAS, ronda);
     [n4, nPalabra, nSiNo, nResponde][nivel - 1]();
   }
   function empezar(n){ nivel = n; ronda = 0; K.guarda('lectura-nivel', n); niv.marca(n); armaRondas(); jugar(); }

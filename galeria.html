@@ -111,7 +111,6 @@ body{background:var(--fondo) radial-gradient(rgba(110,70,25,.17) 1.2px,transpare
   const MESES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
   const local = s => { const p = String(s || '').split('-').map(Number); return p.length === 3 ? new Date(p[0], p[1] - 1, p[2]) : null; };
   const fecha = s => { const f = local(s); return f ? f.getDate() + ' de ' + MESES[f.getMonth()] + ' de ' + f.getFullYear() : ''; };
-  const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
   let actual = -1, modo = 'vida', fotoIdx = 0, vigia = null;
 
   /* ---- pared ---- */
@@ -127,8 +126,7 @@ body{background:var(--fondo) radial-gradient(rgba(110,70,25,.17) 1.2px,transpare
     const t = document.createElement('b'); t.textContent = d.titulo || '';
     const f = document.createElement('span'); f.textContent = fecha(d.fecha);
     b.append(img, t, f);
-    const fd = local(d.fecha);
-    if (fd && (hoy - fd) / 864e5 <= 7){ const n = document.createElement('i'); n.className = 'nuevo'; n.textContent = '¡Nuevo!'; b.appendChild(n); }
+    if (Kit.esNuevo(d.fecha, 8)){ const n = document.createElement('i'); n.className = 'nuevo'; n.textContent = '¡Nuevo!'; b.appendChild(n); }
     b.addEventListener('click', () => abre(i));
     pared.appendChild(b);
   });
@@ -138,7 +136,7 @@ body{background:var(--fondo) radial-gradient(rgba(110,70,25,.17) 1.2px,transpare
   function abre(i){
     actual = i; const d = D[i];
     $('vtitulo').textContent = d.titulo || ''; $('vfecha').textContent = fecha(d.fecha);
-    $('modoMini').src = (d.originales && d.originales[0]) || '';
+    ponMini(d);
     $('ant').hidden = $('sig').hidden = D.length < 2;
     visor.hidden = false; fotoIdx = 0;
     ponModo('vida');
@@ -147,9 +145,15 @@ body{background:var(--fondo) radial-gradient(rgba(110,70,25,.17) 1.2px,transpare
     setTimeout(() => Kit.estrellas(hoja, 10), 60);
   }
   function cierra(){
-    visor.hidden = true; actual = -1; clearTimeout(vigia);
-    try { vid.pause(); } catch (e) {}
-    try { speechSynthesis.cancel(); } catch (e) {}
+    visor.hidden = true; actual = -1; clearTimeout(vigia); Kit.calla();
+    sueltaVideo(); vid.removeAttribute('src'); vid.dataset.url = ''; try { vid.load(); } catch (e) {}   // libera la memoria del video
+  }
+  /* La foto original pesa: su miniatura espera a que el video ya esté corriendo */
+  function ponMini(d){
+    const m = $('modoMini'), src = (d.originales && d.originales[0]) || '';
+    if (m.getAttribute('src') === src) return;
+    m.src = d.mini || ''; const pon = () => { if (D[actual] === d && src) m.src = src; };
+    vid.addEventListener('playing', pon, { once:true }); Kit.cancela(); Kit.luego(pon, 2500);
   }
   function ponModo(m){
     modo = m; const d = D[actual]; if (!d) return;
@@ -171,7 +175,7 @@ body{background:var(--fondo) radial-gradient(rgba(110,70,25,.17) 1.2px,transpare
   function cargaVideo(d){
     tocar.hidden = true;
     if (vid.dataset.url !== d.vida){
-      vid.dataset.url = d.vida || ''; vid.dataset.blob = '';
+      sueltaVideo(); vid.dataset.url = d.vida || ''; vid.dataset.blob = '';
       if (d.cartel) vid.poster = d.cartel; else vid.removeAttribute('poster');
       vid.src = d.vida || '';
     }
@@ -183,13 +187,15 @@ body{background:var(--fondo) radial-gradient(rgba(110,70,25,.17) 1.2px,transpare
     let p; try { p = vid.play(); } catch (e) {}
     if (p && p.catch) p.catch(() => { if (modo === 'vida') tocar.hidden = false; });
   }
+  let enMemoria = '';
+  function sueltaVideo(){ try { vid.pause(); } catch (e) {} if (enMemoria){ URL.revokeObjectURL(enMemoria); enMemoria = ''; } }
   function porMemoria(){
     const url = vid.dataset.url;
     if (!url || vid.dataset.blob === url) return;
     vid.dataset.blob = url;
     fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(b => {
       if (vid.dataset.url !== url) return;
-      vid.src = URL.createObjectURL(b); reproduce();
+      enMemoria = URL.createObjectURL(b); vid.src = enMemoria; reproduce();
     }).catch(() => { if (modo === 'vida') aviso.hidden = false; });
   }
   vid.addEventListener('error', porMemoria);

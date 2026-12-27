@@ -96,7 +96,7 @@
     return lista;
   }
   function nuevo(){
-    abiertas = []; hechos = 0; mov = 0; bloqueo = false; K.cierraFin();
+    K.cancela(); abiertas = []; hechos = 0; mov = 0; bloqueo = false; K.cierraFin();
     const N = NIV[nivel]; n = N.pares; forma(); tab.innerHTML = '';
     document.querySelector('.modo').hidden = N.tipo !== 'clasico';
     const mazo = [];
@@ -125,11 +125,11 @@
     if (a.dataset.k === c.dataset.k){
       a.classList.add('lista'); c.classList.add('lista'); hechos++; setTimeout(K.bien, 120);
       K.decir(NIV[nivel].tipo === 'silaba' ? SIL1[a.dataset.k] + ', ' + a.dataset.k : a.dataset.k);
-      if (hechos === n) setTimeout(() => K.fin({ titulo:'¡Lo lograste! 🎉', texto:'Encontraste los ' + n + ' pares en ' + mov + ' intentos.', otraTxt:'Jugar otra vez', otra:nuevo,
+      if (hechos === n) K.luego(() => K.fin({ titulo:'¡Lo lograste! 🎉', texto:'Encontraste los ' + n + ' pares en ' + mov + ' intentos.', otraTxt:'Jugar otra vez', otra:nuevo,
         siguiente: nivel < 5 ? () => cambia(nivel + 1) : null }), 700);
     } else {
       bloqueo = true;
-      setTimeout(() => { [a, c].forEach((x) => { x.classList.remove('vista'); x.setAttribute('aria-label', 'Ficha tapada'); }); bloqueo = false; }, 1000);
+      K.luego(() => { [a, c].forEach((x) => { x.classList.remove('vista'); x.setAttribute('aria-label', 'Ficha tapada'); }); bloqueo = false; }, 1000);
     }
     pinta();
   }

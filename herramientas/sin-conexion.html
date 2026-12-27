@@ -1,0 +1,28 @@
+<!-- modo sin conexión: inicio -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icono-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Juegos Dani">
+<meta name="theme-color" content="#cfeefc">
+<script>
+/* Guarda la app en el dispositivo (sw.js). Cuando hay versión nueva se muestra sola:
+   de inmediato si está abierto el menú, o al salir del juego para no interrumpirlo. */
+if ('serviceWorker' in navigator) (function (sw) {
+  var habia = !!sw.controller, nueva = false, revisado = Date.now();
+  function refresca() { if (nueva && document.body && !document.body.classList.contains('playing')) location.reload(); }
+  sw.addEventListener('controllerchange', function () { if (habia) { nueva = true; refresca(); } habia = true; });
+  document.addEventListener('click', function (e) { if (nueva && e.target.closest('#home')) setTimeout(refresca, 0); });
+  window.addEventListener('load', function () {
+    sw.register('sw.js').then(function (reg) {
+      /* La app puede quedarse abierta días: al volver a ella se busca si hay algo nuevo (máximo cada media hora) */
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState !== 'visible' || Date.now() - revisado < 18e5) return;
+        revisado = Date.now(); reg.update().catch(function () {});
+      });
+    }).catch(function () {});
+    if (navigator.standalone && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(function () {});
+  });
+})(navigator.serviceWorker);
+</script>
+<!-- modo sin conexión: fin -->

@@ -85,14 +85,13 @@
   const NIVELES = [{ n:1, txt:'1', aria:'Nivel 1: cuál está completa' }, { n:2, txt:'2', aria:'Nivel 2: lee el nombre y busca la sombra' },
     { n:3, txt:'3', aria:'Nivel 3: mira la sombra y toca su nombre' }, { n:4, txt:'4', aria:'Nivel 4: adivinanzas' }];
   const AN = {}; D.animales.forEach((a) => { AN[a.id] = a; });
-  const IDS = D.animales.map((a) => a.id), FEL = IDS.filter((id) => AN[id].felino);
+  const IDS = D.animales.map((a) => a.id);
   let nivel = K.lee('sombras-nivel', 1), ronda = 0, rondas = [], hecho = false, fallos = 0, primera = 0;
   if (!(nivel >= 1 && nivel <= 4)) nivel = 1;
 
   const el = K.el, mezcla = K.mezcla;
   const de = (n) => n.indexOf('el ') === 0 ? 'del ' + n.slice(3) : 'de ' + n;
   const falta = (p) => (/^l[ao]s /.test(D.partes[p]) ? 'le faltan ' : 'le falta ') + D.partes[p];
-  const comparte = (a, b) => (AN[a].fam || []).some((f) => (AN[b].fam || []).indexOf(f) >= 0);
   const orden = (id) => (AN[id].orden && AN[id].orden.length) ? AN[id].orden.filter((x) => AN[x]) : mezcla(IDS.filter((x) => x !== id));
 
   /* Dibujo: en color, como sombra (sin una parte, si se pide) o la sombra completa en rojo para mostrar lo que falta */
