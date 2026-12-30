@@ -17,8 +17,8 @@ Un menú (`index.html`) abre cada juego dentro de un marco. Cada juego es un arc
 | `letras.html` | Letras Perdidas: faltan muchas letras, la palabra completa, la sílaba que falta, arma la palabra con sílabas y completa la frase. |
 | `trazos.html` + `datos-trazos.js` | Trazos Cursivos: frases con guía, frases sin guía, de letra de molde a cursiva (la muestra se ve si se pide) y escucha y escribe (dictado). Las formas de las letras están en `datos-trazos.js`. |
 | `animalitos.html` + `dibujos.js` | Para pintar: 8 paisajes (playa, montañas, granja, ciudad, campamento, parque, cascada y bajo el mar), objetos y animales. Los dibujos están en `dibujos.js` (lista al final). Botón 123: colorear por número. |
-| `cuento.html` + `datos-cuentos.js` | Cuentos: modo Leer juntos / Lee tú y preguntas al final. El estante tiene dos secciones: en español y en inglés (`"lang": "en"`; en esos la pantalla y la voz van en inglés). |
-| `datos-porque.js` | ¿Por qué pasó?: dos preguntas de causa y consecuencia por cuento (la voz explica al acertar) y una pregunta para platicar. |
+| `cuento.html` + `datos-cuentos.js` + `datos-aventuras.js` | Cuentos: modo Leer juntos / Lee tú y preguntas al final. El estante tiene tres secciones: aventuras (8 páginas), cuentos cortos y en inglés (`lang: "en"`; en esos la pantalla y la voz van en inglés). Las aventuras están en `datos-aventuras.js`, que se arma con `herramientas/aventuras/`: ese archivo no se edita a mano. |
+| `datos-porque.js` | ¿Por qué pasó?: preguntas de causa y consecuencia de los cuentos cortos (la voz explica al acertar) y una pregunta para platicar. Las de cada aventura van en su propio archivo (`porque`). |
 | `memorama.html` | Niveles: 20 y 24 pares (modo Dibujos o Palabras), sílaba y dibujo, MAYÚSCULAS y minúsculas, opuestos. |
 | `sombras.html` + `datos-sombras.js` | Sombras: ¿cuál está completa? (le falta una parte), lee el nombre y busca su sombra, ¿de quién es la sombra? (elegir el nombre) y adivinanzas (`pista` de cada animal). 32 animales, 9 felinos. |
 | `habitats.html` + `datos-habitats.js` | Hábitats: memorama de 10 parejas (un animal y una planta del mismo lugar), lee el nombre del animal y elige dónde vive, ¿sí o no? y adivina quién es. Cada animal tiene sus sílabas (`sil`) y una pista. |
@@ -30,7 +30,8 @@ Un menú (`index.html`) abre cada juego dentro de un marco. Cada juego es un arc
 ## Cambios comunes
 
 - **Otra acción en ¡A leer!:** agrega la pose en `personajes.js` (copia una parecida) y el verbo en `datos-lectura.js`.
-- **Otro cuento:** copia un cuento en `datos-cuentos.js`; los dibujos usan los personajes de `sprites` con `<use href="#nombre">`. Cada página lleva `facil` (frase para Lee tú) y el cuento lleva `preguntas`.
+- **Otra aventura:** en `herramientas/aventuras/` copia un `c*.py` (textos, escenas y preguntas), revisa cómo se ve con `armar.py ver <id>` y corre `armar.py`. Si estrena color, su tema va en `cuento.html`; la etiqueta «nuevo» sale de la fecha en `NUEVOS`.
+- **Otro cuento corto:** copia un cuento en `datos-cuentos.js`; los dibujos usan los personajes de `sprites` con `<use href="#nombre">`. Cada página lleva `facil` (frase para Lee tú) y el cuento lleva `preguntas`.
 - **Otro dibujo para pintar:** escribe su función en `dibujos.js` con los ayudantes (`forma`, `trazo`, `circ`, `elip`, `rect`, `redondo`, `arco`) y súmalo a `LISTA`. Ahí mismo están guardados los animales que se quitaron.
 - **Otro animal en Sombras:** agrega su dibujo en `dibujos` de `datos-sombras.js` (con las partes que se pueden quitar dentro de `<g data-p="cola">`, etc.) y súmalo a `animales` con su nombre, clase, familia de forma y partes. Su lista `orden` es opcional: sin ella, sus sombras se eligen al azar.
 - **Otro animal o pareja en Hábitats:** `animales` (niveles 2 a 4, con `sil` y `pista`) o `parejas` (memorama del nivel 1) en `datos-habitats.js`.
@@ -49,4 +50,5 @@ Van en la carpeta `herramientas/`, junto con la app. Para usarlas se baja todo a
 
 - `actualizar.py`: `dibujo` agrega un dibujo completo; `traer` y `artefacto` pasan los cambios entre el artefacto y GitHub, y dicen qué archivos cambiaron; `lista` y `revisar` cuidan el modo sin conexión.
 - `pruebas.py`: abre todos los juegos en tamaño iPad y teléfono, toca al azar, revisa la galería y prueba una actualización sin internet.
+- `aventuras/`: el taller de las aventuras. `arte.py` dibuja a Daniela con poses, gestos y ropa; `gente.py` y `gente2.py`, a los demás personajes; `base.py` tiene fondos y objetos; cada `c*.py` es un cuento y `armar.py` escribe `datos-aventuras.js`.
 - `vida/`: el taller para animar dibujos (limpiar la foto, recortar, doblar piezas, parpadeos, luces de noche y grabar). Su guía es `vida/LEEME.md` y el ejemplo completo es `vida/navidad/`.

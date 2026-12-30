@@ -3,12 +3,13 @@
    cuya huella cambió y reutiliza los que ya tenía; si se corta internet, la siguiente vez continúa donde se quedó.
    La lista la escribe herramientas/actualizar.py: no se edita a mano. */
 /* lista: inicio */
-var VERSION = '2026-12-27-1a1e5fb6';
+var VERSION = '2026-12-30-d32c456a';
 var ARCHIVOS = {
   'animalitos.html': '7256bbd519cf006c',
   'camino.html': 'd002eb5bda96f51d',
   'clasifica.html': '794faacfc388aaf1',
-  'cuento.html': '9e1361e5fc54a246',
+  'cuento.html': '213a8c3ed726bd4d',
+  'datos-aventuras.js': '156709d11dbfb0b9',
   'datos-cuentos.js': 'b31a8a6915f7c628',
   'datos-galeria.js': 'bfb99382d159fd5c',
   'datos-habitats.js': '6f5adf91b7699e92',
@@ -48,7 +49,7 @@ var ARCHIVOS = {
   'icono-180.png': '15c55ef4510412c6',
   'icono-192.png': '9335868fe896c991',
   'icono-512.png': '158696f0787acd1a',
-  'index.html': '10a52b5ff261d0b5',
+  'index.html': '8ec230b9f723c32e',
   'kit.css': 'e1c98b4266cbac37',
   'kit.js': 'fbd6f19377953e99',
   'lados.html': '2a6c4b9ed017d54e',

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Pruebas de los Juegos de Daniela en un navegador de verdad (playwright + Chrome).
 
-  pruebas.py                 todo: páginas, toques rápidos, galería y sin conexión (unos 5 minutos)
+  pruebas.py                 todo: páginas, toques rápidos, cuentos, galería y sin conexión (unos 5 minutos)
   pruebas.py paginas [juego…]   abre cada juego en iPad y teléfono, recorre sus niveles y toca al azar 6 segundos
   pruebas.py rapido          cambia de palabra, idioma o tablero justo al terminar, y suspende el audio como al bloquear el iPad
+  pruebas.py cuentos         abre cada cuento en iPad y teléfono, cambia de modo, contesta todas las preguntas y regresa al estante
   pruebas.py galeria         abre cada dibujo: video corriendo y foto original
   pruebas.py sinred          instala la app, publica una versión nueva con la red cortada a medias y la usa sin internet
   pruebas.py medir           tiempo de carga con el procesador 4 veces más lento y memoria al abrir y cerrar todos los juegos"""
@@ -74,6 +75,21 @@ def rapido(p):
     dice(r == [True, False], 'Memorama: la pantalla final no sale sobre un tablero nuevo', r)
     r = pg.evaluate("async()=>{Kit.tono(500,.05);await __ac[0].suspend();const a=__ac[0].state;Kit.tono(500,.05);await new Promise(r=>setTimeout(r,200));return [a,__ac[0].state]}"); dice(r == ['suspended', 'running'], 'el sonido vuelve después de bloquear el iPad', r); dice(not pg.err, 'sin errores', pg.err[:3] or ''); b.close()
 
+CUENTO = """async()=>{const S=q=>[...document.querySelectorAll(q)],sobra=()=>document.documentElement.scrollWidth-innerWidth,mal=[];let y=scrollY;S('.libro')[KK].click();
+  const n=S('.pagina').length;if(!n||S('.pagina>svg').some(s=>s.getBoundingClientRect().width<200))mal.push('dibujos');if(sobra()>0)mal.push('se sale de lado');
+  const f=S('.pagina use').filter(u=>!document.querySelector(u.getAttribute('href')));if(f.length)mal.push('falta '+f[0].getAttribute('href'));
+  await Promise.all(S('.pagina image').map(i=>new Promise(r=>{const m=new Image();m.onload=r;m.onerror=()=>{mal.push('imagen '+i.getAttribute('href'));r()};m.src=i.getAttribute('href')})));
+  S('[data-m=lee]')[0].click();if(sobra()>0||S('.facil').some(x=>!x.children.length))mal.push('Lee tú');S('[data-m=juntos]')[0].click();
+  S('.preg').forEach(p=>[...p.querySelectorAll('.ops button')].forEach(b=>{if(!p.classList.contains('lista'))b.click()}));const q=S('.preg').length;if(!q||S('.preg.lista').length!==q)mal.push('preguntas');
+  const t=S('.cuento h1')[0].textContent;S('.otro')[0].click();if(Math.abs(scrollY-y)>3)mal.push('no regresa a su lugar');return [t,n+' páginas, '+q+' preguntas',mal]}"""
+def cuentos(p):
+    s = Servidor(RAIZ); b = navegador(p)
+    for vp in (IPAD, TEL):
+        pg = pagina(b, vp, service_workers='block'); pg.goto(s.url + 'cuento.html'); pg.wait_for_timeout(600); n = pg.locator('.libro').count(); r = [pg.evaluate(CUENTO.replace('KK', str(k))) for k in range(n)]
+        for t, q, mal in r: mal and dice(False, f'cuento «{t}» {vp["width"]}', q, mal)
+        dice(n and not any(x[2] for x in r) and not pg.err, f'{n} cuentos {vp["width"]}', pg.err[:3] or ''); pg.context.close()
+    b.close()
+
 VER = "()=>{const v=document.getElementById('vid');return [document.getElementById('vtitulo').textContent,v.videoWidth>0&&v.currentTime>.3&&!v.paused,document.getElementById('aviso').hidden]}"
 def dibujos(pg, cuantos=None):
     for k in range(min(pg.locator('.obra').count(), cuantos or 99)):
@@ -118,10 +134,10 @@ def medir(p):
     print('memoria del menú tras cada vuelta por todos los juegos:', h, 'MB'); b.close()
 
 if __name__ == '__main__':
-    que = sys.argv[1] if len(sys.argv) > 1 else 'todo'; f = dict(paginas=paginas, rapido=rapido, galeria=galeria, sinred=sinred, medir=medir)
+    que = sys.argv[1] if len(sys.argv) > 1 else 'todo'; f = dict(paginas=paginas, rapido=rapido, cuentos=cuentos, galeria=galeria, sinred=sinred, medir=medir)
     if que != 'todo' and que not in f: sys.exit(__doc__)
     with sync_playwright() as p:
         if que == 'paginas': paginas(p, sys.argv[2:])
-        elif que == 'todo': [f[x](p) for x in ('paginas', 'rapido', 'galeria', 'sinred')]
+        elif que == 'todo': [f[x](p) for x in ('paginas', 'rapido', 'cuentos', 'galeria', 'sinred')]
         else: f[que](p)
     print('\n' + ('Todo bien' if not MAL else f'{len(MAL)} por revisar: ' + '; '.join(MAL))); sys.exit(bool(MAL))
