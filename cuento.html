@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Cuentos de Daniela</title>
-<meta name="claude:search" content="Biblioteca de cuentos ilustrados para leer juntos o para que la niña lea frases cortas, con una sección de cuentos en inglés. Cada cuento trae preguntas al final y una sección ¿Por qué pasó? con preguntas de causa y consecuencia. Páginas tipo libro ilustrado con voz en español o en inglés.">
+<meta name="claude:search" content="Biblioteca de cuentos ilustrados para leer juntos o para que la niña lea frases cortas: aventuras de ocho páginas, cuentos cortos y cuentos en inglés. Cada cuento trae preguntas al final y una sección ¿Por qué pasó? con preguntas de causa y consecuencia. Páginas tipo libro ilustrado con voz en español o en inglés.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@700&family=Baloo+2:wght@600;800&family=Nunito:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -68,13 +68,21 @@ body.t-ciudad{--hoja:#E3ECF7;--selva:#1B2E4B;--helecho:#3B6FB5}
 body.t-granja{--hoja:#F3EBD9;--selva:#3A2A1A;--helecho:#B5532F}
 body.t-mercado{--hoja:#FDEBDD;--selva:#45211A;--helecho:#D9622B}
 .libro.t-ciudad .ls{color:#3B6FB5}.libro.t-granja .ls{color:#B5532F}.libro.t-mercado .ls{color:#D9622B}
-.nuevo{font-family:var(--display);font-weight:800;font-size:12px;background:var(--coral);color:#fff;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.nuevo{font-family:var(--display);font-weight:800;font-size:12px;background:var(--coral);color:#fff;border-radius:999px;padding:1px 8px;margin-left:1px;vertical-align:2px;white-space:nowrap}
 body.t-fiesta{--hoja:#FDEFD9;--selva:#4A1F1A;--helecho:#C2452D}
 body.t-sabana{--hoja:#FCEFD0;--selva:#4A3510;--helecho:#B7791F}
 body.t-noche{--hoja:#E5E8F7;--selva:#1F2550;--helecho:#4C5AB5}
 body.t-jardin{--hoja:#E4F5DC;--selva:#1D3B1F;--helecho:#3E8E41}
 .libro.t-fiesta .ls{color:#C2452D}.libro.t-sabana .ls{color:#B7791F}.libro.t-noche .ls{color:#4C5AB5}.libro.t-jardin .ls{color:#3E8E41}
-/* Estante en dos secciones: en español y en inglés */
+body.t-arcoiris{--hoja:#E1F3F8;--selva:#3B2A4E;--helecho:#C02E66}
+body.t-perdidas{--hoja:#ECE4F7;--selva:#2E2150;--helecho:#7A4FC0}
+body.t-reyes{--hoja:#F6EFDA;--selva:#232B5C;--helecho:#8A6412}
+body.t-volcan{--hoja:#E8F0F5;--selva:#3B2A26;--helecho:#A84B3A}
+body.t-isla{--hoja:#DFF3F1;--selva:#163F45;--helecho:#14737C}
+body.t-dragon{--hoja:#E9F5E2;--selva:#3A2568;--helecho:#6F4FBB}
+body.t-tren{--hoja:#FDEDE4;--selva:#2B2A4A;--helecho:#C23B52}
+.libro.t-arcoiris .ls{color:#C02E66}.libro.t-perdidas .ls{color:#7A4FC0}.libro.t-reyes .ls{color:#8A6412}.libro.t-volcan .ls{color:#A84B3A}.libro.t-isla .ls{color:#14737C}.libro.t-dragon .ls{color:#6F4FBB}.libro.t-tren .ls{color:#C23B52}
+/* Estante en tres secciones: aventuras, cuentos cortos y en inglés */
 .estante-sec{display:flex;flex-direction:column;gap:12px}
 .estante-sec h2{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .estante-sec h2 small{font-family:var(--body);font-weight:700;font-size:15px;color:var(--helecho)}
@@ -84,6 +92,7 @@ body.t-jardin{--hoja:#E4F5DC;--selva:#1D3B1F;--helecho:#3E8E41}
 .modo button{font-family:var(--display);font-weight:800;font-size:17px;border:3px solid var(--selva);background:var(--papel);color:var(--selva);border-radius:999px;padding:4px 16px}
 .modo button[aria-pressed="true"]{background:var(--selva);color:var(--papel)}
 .modo small{display:block;width:100%;font-size:14px;color:var(--helecho);font-weight:700}
+.largo p+p{margin-top:10px}
 .facil{display:none;flex-wrap:wrap;gap:4px 12px;font-family:"Andika",var(--body);font-weight:700;font-size:clamp(30px,8vw,46px);line-height:1.25}
 .facil button{background:none;border:0;padding:0 .05em;border-radius:10px;font:inherit;color:inherit}
 .facil button:active{background:#fff3c4}
@@ -124,8 +133,12 @@ body.lee .largo{display:none}
     <p class="eyebrow">Para leer juntos</p>
     <h1>Cuentos de <span>Daniela</span></h1>
   </header>
+  <section class="estante-sec" aria-labelledby="tAv">
+    <h2 id="tAv">Aventuras <small>Un poco más largas: 8 páginas</small></h2>
+    <div class="libros" id="librosAv"></div>
+  </section>
   <section class="estante-sec" aria-labelledby="tEs">
-    <h2 id="tEs">En español</h2>
+    <h2 id="tEs">Cuentos cortos</h2>
     <div class="libros" id="libros"></div>
   </section>
   <section class="estante-sec" aria-labelledby="tEn" lang="en">
@@ -136,14 +149,15 @@ body.lee .largo{display:none}
 <div id="lector"></div>
 
 <script src="datos-cuentos.js"></script>
+<script src="datos-aventuras.js"></script>
 <script src="datos-porque.js"></script>
 <script src="kit.js"></script>
 <script>
 {
-  const D = window.CUENTOS, K = window.Kit, estante = K.$('estante'), lector = K.$('lector');
+  const D = window.CUENTOS, AV = window.AVENTURAS || { piezas:'', lista:[] }, K = window.Kit, estante = K.$('estante'), lector = K.$('lector');
   const OIR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>';
   /* Cuentos recién agregados y su fecha: la etiqueta «nuevo» se quita sola a las tres semanas */
-  const NUEVOS = {}; ['pinata', 'leoncito', 'diente', 'jardin', 'en-ball', 'en-chick', 'en-beach', 'en-moon'].forEach((id) => { NUEVOS[id] = '2026-12-16'; });
+  const NUEVOS = {}; AV.lista.forEach((c) => { NUEVOS[c.id] = '2026-12-30'; });
   /* Textos de la pantalla en cada idioma; en los cuentos en inglés la voz también habla en inglés */
   const UI = {
     es:{ voz:'es-MX', volver:'← Cuentos', juntos:'Leer juntos', lee:'Lee tú', ayudaModo:'Lee tú: una frase corta en cada página para que Daniela la lea. Al final hay preguntas.',
@@ -155,17 +169,20 @@ body.lee .largo{display:none}
   };
   let T = UI.es;
   let modo = K.lee('cuentos-modo', 'juntos') === 'lee' ? 'lee' : 'juntos';
-  K.$('sprites').innerHTML = D.sprites;
-  const plano = (html) => { const d = document.createElement('div'); d.innerHTML = html; return d.textContent.replace(/\s+/g, ' ').trim(); };
+  K.$('sprites').innerHTML = D.sprites + '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>' + AV.piezas + '</defs></svg>';
+  const plano = (html) => { const d = document.createElement('div'); d.innerHTML = html.replace(/<\/p>/g, '</p> '); return d.textContent.replace(/\s+/g, ' ').trim(); };
+  /* Para la voz: «¡HIP!» en mayúsculas se deletrea; en minúsculas se lee como palabra */
+  const decir = (t, voz, vel) => K.decir(t.replace(/[A-ZÁÉÍÓÚÜÑ]{3,}/g, (m) => m.charAt(0) + m.slice(1).toLowerCase()), voz, vel);
+  let lugar = 0;   // dónde iba el estante, para regresar ahí al cerrar un cuento
 
-  D.lista.forEach((c) => {
+  AV.lista.concat(D.lista).forEach((c) => {
     const en = c.lang === 'en', b = K.el('button', 'libro t-' + c.tema); b.type = 'button';
     b.innerHTML = c.portada + '<span class="lt"></span><span class="ls"></span>';
     b.querySelector('.lt').textContent = c.tituloPlano;
     b.querySelector('.ls').textContent = c.seccion;
-    if (K.esNuevo(NUEVOS[c.id], 21)) b.querySelector('.ls').appendChild(K.el('span', 'nuevo', (en ? UI.en : UI.es).nuevo));
+    if (K.esNuevo(NUEVOS[c.id], 21)){ const s = b.querySelector('.ls'); s.appendChild(document.createTextNode(' ')); s.appendChild(K.el('span', 'nuevo', (en ? UI.en : UI.es).nuevo)); }
     b.addEventListener('click', () => abrir(c));
-    K.$(en ? 'librosEn' : 'libros').appendChild(b);
+    K.$(en ? 'librosEn' : c.aventura ? 'librosAv' : 'libros').appendChild(b);
   });
 
   function ponModo(m){
@@ -173,7 +190,7 @@ body.lee .largo{display:none}
     lector.querySelectorAll('[data-m]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.m === m ? 'true' : 'false'));
   }
   function abrir(c){
-    estante.hidden = true; lector.innerHTML = ''; T = c.lang === 'en' ? UI.en : UI.es;
+    lugar = window.scrollY; estante.hidden = true; lector.innerHTML = ''; T = c.lang === 'en' ? UI.en : UI.es;
     document.body.className = 't-' + c.tema; ponModo(modo);
     const a = K.el('article', 'cuento'); a.lang = c.lang === 'en' ? 'en' : 'es';
     const volver = K.el('button', 'volver', T.volver); volver.type = 'button'; volver.addEventListener('click', cerrar); a.appendChild(volver);
@@ -193,22 +210,22 @@ body.lee .largo{display:none}
       tx.appendChild(K.el('h2', null, p.titulo));
       const largo = K.el('div', 'largo'); largo.innerHTML = p.texto; tx.appendChild(largo);
       const facil = K.el('div', 'facil');
-      p.facil.split(' ').forEach((w) => { const b = K.el('button', null, w); b.type = 'button'; b.addEventListener('click', () => K.decir(w.replace(/[¡!¿?.,]/g, ''), T.voz)); facil.appendChild(b); });
+      p.facil.split(' ').forEach((w) => { const b = K.el('button', null, w); b.type = 'button'; b.addEventListener('click', () => decir(w.replace(/[¡!¿?.,]/g, ''), T.voz)); facil.appendChild(b); });
       tx.appendChild(facil);
       const oir = K.el('button', 'escuchar'); oir.type = 'button'; oir.innerHTML = OIR + T.escuchar;
-      oir.addEventListener('click', () => K.decir(modo === 'lee' ? p.facil : p.titulo + '. ' + plano(p.texto).replace(/(Fin|The End)$/, ''), T.voz, modo === 'lee' ? .8 : (T.voz === 'es-MX' ? .95 : .85)));
+      oir.addEventListener('click', () => decir(modo === 'lee' ? p.facil : p.titulo.replace(/[^!?…]$/, '$&.') + ' ' + plano(p.texto).replace(/(Fin|The End)$/, ''), T.voz, modo === 'lee' ? .8 : (T.voz === 'es-MX' ? .95 : .85)));
       tx.appendChild(oir); sec.appendChild(tx); a.appendChild(sec);
     });
     if (c.preguntas && c.preguntas.length){
       const pr = K.el('section', 'preguntas'); pr.appendChild(K.el('h2', null, T.preguntas));
       c.preguntas.forEach((q) => {
         const d = K.el('div', 'preg'), p = K.el('p', null, q.p), ops = K.el('div', 'ops');
-        p.addEventListener('click', () => K.decir(q.p, T.voz));
+        p.addEventListener('click', () => decir(q.p, T.voz));
         K.mezcla(q.ops.map((o, k) => ({ o, ok: k === q.ok }))).forEach((x) => {
           const b = K.el('button', null, x.o); b.type = 'button';
           b.addEventListener('click', () => {
             if (d.classList.contains('lista')) return;
-            if (x.ok){ b.classList.add('bien'); d.classList.add('lista'); K.bien(); K.estrellas(b, 10); K.decir(T.bien, T.voz); }
+            if (x.ok){ b.classList.add('bien'); d.classList.add('lista'); K.bien(); K.estrellas(b, 10); decir(T.bien, T.voz); }
             else K.sacude(b);
           });
           ops.appendChild(b);
@@ -217,13 +234,13 @@ body.lee .largo{display:none}
       });
       a.appendChild(pr);
     }
-    porque(a, c.id);
+    porque(a, c);
     const otro = K.el('button', 'otro', T.otro); otro.type = 'button'; otro.addEventListener('click', cerrar); a.appendChild(otro);
     lector.appendChild(a); window.scrollTo(0, 0);
   }
   /* ¿Por qué pasó?: preguntas de causa y consecuencia; al acertar, la voz explica la razón */
-  function porque(a, id){
-    const PQ = (window.PORQUE || {})[id];
+  function porque(a, c){
+    const PQ = c.porque || (window.PORQUE || {})[c.id];
     if (!PQ || !PQ.preguntas || !PQ.preguntas.length) return;
     const sec = K.el('section', 'preguntas porque');
     sec.appendChild(K.el('h2', null, T.porque));
@@ -233,14 +250,14 @@ body.lee .largo{display:none}
       exp.hidden = true;
       const n = q.ops.length;
       const abre = T.voz === 'es-MX' ? '¿' : '';
-      p.addEventListener('click', () => K.decir(q.p + ' ' + q.ops.map((o, i) => i === n - 1 ? T.o + o[1].charAt(0).toLowerCase() + o[1].slice(1) + '?' : abre + o[1] + '?').join(' '), T.voz));
+      p.addEventListener('click', () => decir(q.p + ' ' + q.ops.map((o, i) => i === n - 1 ? T.o + o[1].charAt(0).toLowerCase() + o[1].slice(1) + '?' : abre + o[1] + '?').join(' '), T.voz));
       K.mezcla(q.ops.map((o, k) => ({ o, ok: k === q.ok }))).forEach((x) => {
         const b = K.el('button'); b.type = 'button';
         b.appendChild(K.el('span', 'e', x.o[0])); b.appendChild(K.el('span', 't', x.o[1]));
         b.addEventListener('click', () => {
           if (d.classList.contains('lista')) return;
-          if (x.ok){ b.classList.add('bien'); d.classList.add('lista'); exp.hidden = false; K.bien(); K.estrellas(b, 10); K.decir(T.bien + ' ' + q.dice, T.voz); }
-          else { K.sacude(b); K.decir(T.otraVez, T.voz); }
+          if (x.ok){ b.classList.add('bien'); d.classList.add('lista'); exp.hidden = false; K.bien(); K.estrellas(b, 10); decir(T.bien + ' ' + q.dice, T.voz); }
+          else { K.sacude(b); decir(T.otraVez, T.voz); }
         });
         ops.appendChild(b);
       });
@@ -248,11 +265,11 @@ body.lee .largo{display:none}
     });
     if (PQ.platica){
       const pl = K.el('div', 'platica'); pl.appendChild(K.el('b', null, T.platica)); pl.appendChild(K.el('p', null, PQ.platica));
-      pl.addEventListener('click', () => K.decir(PQ.platica, T.voz)); sec.appendChild(pl);
+      pl.addEventListener('click', () => decir(PQ.platica, T.voz)); sec.appendChild(pl);
     }
     a.appendChild(sec);
   }
-  function cerrar(){ lector.innerHTML = ''; estante.hidden = false; document.body.className = modo === 'lee' ? 'lee' : ''; window.scrollTo(0, 0); K.calla(); }
+  function cerrar(){ lector.innerHTML = ''; estante.hidden = false; document.body.className = modo === 'lee' ? 'lee' : ''; window.scrollTo(0, lugar); K.calla(); }
 }
 </script>
 </body>
